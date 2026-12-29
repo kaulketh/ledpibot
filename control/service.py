@@ -11,6 +11,8 @@ import subprocess
 
 from logger import LOGGER
 
+LOG = LOGGER.getChild(__name__)
+
 GITHUB_API_URL = "https://api.github.com/repos/kaulketh/ledpibot"
 GITHUB_REPO_URL = "https://github.com/kaulketh/ledpibot/commit/"
 NAME = "Service"
@@ -68,7 +70,7 @@ class Service:
     c_help = "/Help"
 
     def __init__(self, command: str = None, log_msg: str = None):
-        self.__logger = LOGGER
+        self.__logger = LOG
         self.__log_msg = log_msg
         self.__command = command
         self.__help_txt = HELP_TEXT
@@ -90,7 +92,7 @@ class Service:
         if self.__command is not None:
             try:
                 if self.__log_msg is not None:
-                    self.__logger.info(f"{self.__log_msg} [{self.__command}]")
+                    self.__logger.info("%s [%s]", self.__log_msg, self.__command)
                 else:
                     self.__logger.info(self.__command)
                 subprocess.run(shlex.split(self.__command), check=True,
@@ -99,8 +101,8 @@ class Service:
             except subprocess.CalledProcessError as e:
                 self.__logger.error("%s failed (exit %s): %s", self.__command,
                                     e.returncode, e.stderr.strip())
-            except OSError as e:
-                self.__logger.error("%s failed: %s", self.__command, e)
+            except OSError:
+                self.__logger.exception("Could not run %s", self.__command)
             return False
         else:
             raise Exception("No executable command found!")
@@ -117,8 +119,8 @@ class Service:
                 self.__logger.debug(
                     f"add command entry: {line.replace(self.__new_line, self.__empty)}")
             return m
-        except Exception as e:
-            self.__logger.error(f"{e}")
+        except Exception:
+            self.__logger.exception("Could not build the service menu")
 
     @property
     def help_text(self):
@@ -151,8 +153,8 @@ class Service:
                    f"{d}{self.__new_line}" \
                    f"{c}" \
                 .replace("b'", "").replace("'", "").replace("\\n", "")
-        except Exception as e:
-            self.__logger.error(f"{e}")
+        except Exception:
+            self.__logger.exception("Could not collect system information")
 
     @staticmethod
     def __latest_commit():

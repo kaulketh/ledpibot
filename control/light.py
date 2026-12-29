@@ -13,6 +13,8 @@ from config import led_brightness, m_stop_f
 from functions.effects import Effect
 from logger import LOGGER
 
+LOG = LOGGER.getChild(__name__)
+
 
 class LightFunction:
     def __init__(self, function, wreath, name, request_id, bot):
@@ -25,7 +27,7 @@ class LightFunction:
             target=function, name=name, args=(wreath,))
 
     def start(self):
-        LOGGER.info("Starting effect %s", self.__name)
+        LOG.info("Starting effect %s", self.__name)
         self.__process.start()
 
     def stop(self):
@@ -42,7 +44,7 @@ class LightFunction:
                                         reply_markup=None,
                                         chat_id=self.__chat_id, bot=self.__bot)
         except Exception as exc:
-            LOGGER.warning("Could not send effect stop notification (%s)",
+            LOG.warning("Could not send effect stop notification (%s)",
                            type(exc).__name__)
 
 

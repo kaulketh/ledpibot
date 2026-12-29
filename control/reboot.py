@@ -15,6 +15,8 @@ from config import m_rebooted
 from control.service import reboot_device
 from logger import LOGGER
 
+LOG = LOGGER.getChild(__name__)
+
 
 class AutoReboot(Thread):
     def __init__(self, reboot_time: str, bot):
@@ -31,7 +33,7 @@ class AutoReboot(Thread):
         next_reboot = datetime.datetime.combine(now.date(), self.__reboot_time)
         if next_reboot <= now:
             next_reboot += datetime.timedelta(days=1)
-        LOGGER.info("Auto reboot scheduled for %s (local time)", next_reboot)
+        LOG.info("Auto reboot scheduled for %s (local time)", next_reboot)
 
         while True:
             remaining = (next_reboot - datetime.datetime.now()).total_seconds()
@@ -44,7 +46,7 @@ class AutoReboot(Thread):
                     self.__bot.external_request(msg=f"{self.name}\n{m_rebooted}",
                                                 bot=self.__bot)
                 except Exception as exc:
-                    LOGGER.warning("Could not send reboot notification (%s)",
+                    LOG.warning("Could not send reboot notification (%s)",
                                    type(exc).__name__)
             next_reboot = datetime.datetime.combine(
                 datetime.date.today() + datetime.timedelta(days=1),

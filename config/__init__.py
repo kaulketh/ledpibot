@@ -16,6 +16,8 @@ import yaml
 
 from logger import LOGGER
 
+LOG = LOGGER.getChild(__name__)
+
 
 # ---------------------------------------------------------
 # Dataclasses
@@ -107,7 +109,7 @@ CFG_FILES = {
 raw_settings = load_yaml(os.path.join(here, CFG_FILES["settings"]))
 raw_contents = load_yaml(os.path.join(here, CFG_FILES["contents"]))
 raw_secrets = load_yaml(os.path.join(here, CFG_FILES["secrets"]))
-LOGGER.debug("All configuration files have been loaded")
+LOG.debug("All configuration files have been loaded")
 
 # ---------------------------------------------------------
 # Instantiate Dataclasses
@@ -121,7 +123,7 @@ secrets = Secrets.from_yaml(raw_secrets)
 # ---------------------------------------------------------
 for name, entry in settings.entries.items():
     globals()[name] = entry.value
-    LOGGER.debug(f"apply setting {name} = {entry.value}")
+    LOG.debug("Applied setting %s", name)
 
 # language from settings
 language = settings.language
@@ -136,7 +138,7 @@ for entry in contents.entries:
     text_value = entry.translations.get(language)
 
     if not isinstance(text_value, str):
-        LOGGER.error(f"Missing translation for '{entry.name}' in '{language}'")
+        LOG.error("Missing translation for %r in %r", entry.name, language)
         continue
 
     # create global variables
@@ -147,7 +149,7 @@ for entry in contents.entries:
     if entry.type == "btn_txt":
         commands.append(text_value.title())
 
-    LOGGER.debug(
+    LOG.debug(
         f"setup {entry.type}[{entry.key:02d}] {entry.name} = {text_value.replace(chr(10), '')}")
 
 # ---------------------------------------------------------

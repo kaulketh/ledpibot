@@ -16,9 +16,11 @@ from functions.candles import Candles
 from functions.effects import Effect
 from logger import LOGGER
 
+LOG = LOGGER.getChild(__name__)
+
 
 class Advent:
-    logger = LOGGER
+    logger = LOG
     CANDLE = Candles.RED, Candles.GREEN, Candles.BLUE
     ADVENT = 255, 30, 0
     """Advent RGB"""
@@ -89,8 +91,8 @@ class Advent:
         except KeyboardInterrupt:
             Advent.logger.warning("KeyboardInterrupt")
             exit()
-        except Exception as e:
-            Advent.logger.error(f"Any error occurs: {e}")
+        except Exception:
+            Advent.logger.exception("Advent effect failed")
             exit()
 
     def __randomize(self, led, color):

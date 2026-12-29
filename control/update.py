@@ -12,6 +12,8 @@ import config
 from control.service import reboot_device
 from logger import LOGGER
 
+LOG = LOGGER.getChild(__name__)
+
 GIT = "https://github.com/kaulketh/ledpibot.git"
 HOME_PI_BOT = "/home/pi/bot"
 PROJECT = "ledpibot"
@@ -36,7 +38,7 @@ class Update:
         self.__target = target
         self.__project = project
         self.__secret = secret
-        self.__log = LOGGER
+        self.__log = LOG
         self.__branch = 'master' if branch is None else branch
         if self.__secret is not None:
             self.__save_secret = f"mv -v {self.__target}" \
@@ -71,8 +73,8 @@ class Update:
             os.system(self.__restore_secret)
             self.__log.info("Remove not needed files...")
             os.system(self.__remove_clone)
-        except Exception as e:
-            self.__log.error(f"{e}")
+        except Exception:
+            self.__log.exception("Could not update the bot")
             return False
         return True
 
@@ -83,8 +85,8 @@ class Update:
                 reboot_device('Update done.')
             else:
                 self.__log.warning('Update failed.')
-        except Exception as e:
-            self.__log.error(f"{e}")
+        except Exception:
+            self.__log.exception("Could not finish the bot update")
 
 
 def update_bot(log_msg: str):

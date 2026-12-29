@@ -18,10 +18,12 @@ from functions.color import OwnColors
 from functions.effects import clear, wipe_second
 from logger import LOGGER
 
+LOG = LOGGER.getChild(__name__)
+
 
 # noinspection PyGlobalUndefined
 class Clock:
-    log = LOGGER
+    log = LOG
     REFRESH = .1
 
     def __init__(self, fairy_lights: Adafruit_NeoPixel, clock: int):
@@ -54,10 +56,10 @@ class Clock:
                 self.__h_hand, self.__m_hand, self.__s_hand = self.__hands
                 self.__clock_types.get(self.__clock_type)()
             except KeyboardInterrupt:
-                Clock.log.warn("KeyboardInterrupt.")
+                Clock.log.warning("KeyboardInterrupt.")
                 exit()
-            except Exception as e:
-                Clock.log.error(f"Any error occurs: {e}")
+            except Exception:
+                Clock.log.exception("Clock effect failed")
                 exit()
         clear(self.__fairy_lights)
 

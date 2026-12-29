@@ -1,2 +1,3 @@
 setup.py
 /config/secrets.yaml
+/logs/

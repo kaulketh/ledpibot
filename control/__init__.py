@@ -12,6 +12,8 @@ from logger import LOGGER
 from .light import LightFunction
 from .wreath import WREATH, wreath_setup
 
+LOG = LOGGER.getChild(__name__)
+
 flag = False
 active_effect = None
 
@@ -31,7 +33,7 @@ def set_stop_flag(new_flag):
     """
     global flag
     flag = new_flag
-    LOGGER.debug(flag)
+    LOG.debug("Set effect stop flag to %s", flag)
 
 
 def start_effect(func_name, request_id, bot):
@@ -46,7 +48,7 @@ def start_effect(func_name, request_id, bot):
         set_stop_flag(False)
         effect.start()
     except Exception:
-        LOGGER.exception("Could not start effect %s", func_name)
+        LOG.exception("Could not start effect %s", func_name)
         return None
 
     active_effect = effect
@@ -63,7 +65,7 @@ def stop_effect(*, record_stop=True) -> bool:
             effect.stop()
             active_effect = None
     except Exception:
-        LOGGER.exception("Could not stop effect")
+        LOG.exception("Could not stop effect")
         return False
 
     if record_stop:
