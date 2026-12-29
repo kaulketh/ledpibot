@@ -9,6 +9,8 @@
 # origin by Tony DiCola
 # -----------------------------------------------------------
 import time
+from colorsys import hsv_to_rgb
+from math import cos, tau
 
 from rpi_ws281x import Adafruit_NeoPixel, Color
 
@@ -142,8 +144,87 @@ class Effect:
                 self.__leds.show()
                 time.sleep(wait_ms)
 
+    def aurora(self, wait_ms=35):
+        """Blend two broad waves moving in opposite directions."""
+        num_leds = self.__leds.numPixels()
+        frames = 240
+        for frame in range(frames):
+            phase = tau * frame / frames
+            for led in range(num_leds):
+                angle = tau * led / num_leds
+                teal = (0.5 + 0.5 * cos(angle - phase)) ** 2
+                violet = (0.5 + 0.5 * cos(2 * angle + phase)) ** 2
+                self.__leds.setPixelColor(
+                    led, Color(round(85 * violet), round(130 * teal),
+                               round(12 + 80 * teal + 100 * violet)))
+            self.__leds.show()
+            time.sleep(wait_ms / 1_000.0)
 
-# TODO: create new wipe effects (wandering empty pixel) and implement
+    def vivid_aurora(self, wait_ms=35):
+        """Blend shifting hues into two counter-rotating bands of light."""
+        num_leds = self.__leds.numPixels()
+        frames = 480
+        for frame in range(frames):
+            cycle = frame / frames
+            phase = tau * cycle
+            for led in range(num_leds):
+                angle = tau * led / num_leds
+                broad_wave = (0.5 + 0.5 * cos(angle - 2 * phase)) ** 2
+                narrow_wave = (0.5 + 0.5 * cos(2 * angle + 3 * phase)) ** 3
+                hue = cycle + 0.12 * cos(angle + phase)
+                broad_color = hsv_to_rgb(hue % 1, 0.92, broad_wave)
+                narrow_color = hsv_to_rgb((hue + 0.28) % 1, 0.88, narrow_wave)
+                rgb = (round(5 + 145 * broad + 100 * narrow)
+                       for broad, narrow in zip(broad_color, narrow_color))
+                self.__leds.setPixelColor(led, Color(*rgb))
+            self.__leds.show()
+            time.sleep(wait_ms / 1_000.0)
+
+    def twin_comets(self, wait_ms=32):
+        """Orbit a turquoise and a coral comet with fading tails."""
+        self.__comets(((0, 160, 190), (200, 48, 25)), wait_ms)
+
+    def triple_comets(self, wait_ms=32):
+        """Orbit three evenly spaced turquoise, amber and violet comets."""
+        self.__comets(((0, 160, 190), (210, 105, 8), (145, 30, 210)), wait_ms)
+
+    def __comets(self, colors, wait_ms):
+        num_leds = self.__leds.numPixels()
+        frames_per_led = 3
+        tail_length = max(1, num_leds / 5)
+        spacing = num_leds / len(colors)
+        for frame in range(num_leds * frames_per_led):
+            head = frame / frames_per_led
+            for led in range(num_leds):
+                red = green = blue = 0
+                for comet, (r, g, b) in enumerate(colors):
+                    # Measure from one LED ahead of the head to fade in the edge.
+                    offset = (head + comet * spacing + 1 - led) % num_leds
+                    tail = (1 + tail_length - offset) / tail_length
+                    glow = max(0, min(offset, tail)) ** 2
+                    red += r * glow
+                    green += g * glow
+                    blue += b * glow
+                self.__leds.setPixelColor(
+                    led, Color(round(red), round(green), round(blue)))
+            self.__leds.show()
+            time.sleep(wait_ms / 1_000.0)
+
+    def eclipse(self, wait_ms=35):
+        """Sweep a soft-edged shadow around a warm amber ring."""
+        num_leds = self.__leds.numPixels()
+        frames_per_led = 4
+        for frame in range(num_leds * frames_per_led):
+            shadow = frame / frames_per_led
+            for led in range(num_leds):
+                distance = (led - shadow) % num_leds
+                distance = min(distance, num_leds - distance)
+                glow = min(1, max(0, (distance - 0.5) / 2))
+                self.__leds.setPixelColor(
+                    led, Color(round(105 * glow), round(38 * glow),
+                               round(5 * glow)))
+            self.__leds.show()
+            time.sleep(wait_ms / 1_000.0)
 
 
 def clear(wreath):
@@ -182,6 +263,31 @@ def run_theater(wreath):
         Effect(wreath).chaser(OwnColors.color.BLUE)
         Effect(wreath).chaser(OwnColors.color.GREEN)
         Effect(wreath).chaser(OwnColors.color.RED)
+
+
+def run_aurora(wreath):
+    while True:
+        Effect(wreath).aurora()
+
+
+def run_twin_comets(wreath):
+    while True:
+        Effect(wreath).twin_comets()
+
+
+def run_vivid_aurora(wreath):
+    while True:
+        Effect(wreath).vivid_aurora()
+
+
+def run_triple_comets(wreath):
+    while True:
+        Effect(wreath).triple_comets()
+
+
+def run_eclipse(wreath):
+    while True:
+        Effect(wreath).eclipse()
 
 
 def wipe_second(wreath, color, pivot, back_again=True):

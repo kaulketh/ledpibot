@@ -41,10 +41,9 @@ Note: The authorized Telegram chat ID(s) and bot token are stored in a hidden fi
     * Bot will inform user that it is ready to use via message
     * Use in-app command **/start** to start
     * Bot welcomes the user
-    * Select any function/color to run
+    * Open Ring Effects, Animations, Special Effects, Clocks or Solid Colors and select an effect
     * Bot answers with called function
-    * Keyboard changes to stop-button keyboard
-        * User is able to stop the running function
+    * Choose **Stop** to end the effect or **Menu** to browse the categories while it runs
     * It is possible to call in-app commands at any time!
         * In-app commands have to declare via BotFather in the app
             * **/start**
@@ -69,6 +68,11 @@ Note: The authorized Telegram chat ID(s) and bot token are stored in a hidden fi
         * **Rainbow 2**: Rainbow animation with chaser, included fading effect.
         * **Theater**: Extremely colorful animation with spinning and wiping effects
         * **Theater 2**: Another colorful animation with spinning effects
+        * **Aurora** blends slow turquoise and violet waves around the ring.
+        * **Twin Comets** sends two opposite comets with fading trails around the ring.
+        * **Eclipse** sweeps a soft-edged shadow around an amber ring.
+        * **Vivid Aurora** blends two drifting ribbons that gradually change color.
+        * **Triple Comets** sends turquoise, amber and violet comets around the ring at equal spacing.
     * **Advent**: Advent calendar, works in Advent time only! For every day of December will one LED flicker like a candlelight. If it is Advent Sunday it flickers red. Should be time before December but in Advent period all LEDs are working as candlelight. If it is other than Advent time LEDs will circle in orange as warning!  
     * **Candles**: Each LED simulates candlelight
     * **Strobe**: Emitting brief and rapid flashes of white light in random frequency

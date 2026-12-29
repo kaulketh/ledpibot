@@ -242,3 +242,69 @@
   German: Standby
   English: Standby
   French: Etre prêt
+"38":
+  type: btn_txt
+  name: aurora
+  German: polarlicht
+  English: aurora
+  French: aurore boréale
+"39":
+  type: btn_txt
+  name: twin_comets
+  German: doppelkomet
+  English: twin comets
+  French: comètes jumelles
+"40":
+  type: btn_txt
+  name: eclipse
+  German: finsternis
+  English: eclipse
+  French: éclipse
+"41":
+  type: btn_txt
+  name: vivid_aurora
+  German: polarlicht bunt
+  English: vivid aurora
+  French: aurore multicolore
+"42":
+  type: btn_txt
+  name: triple_comets
+  German: dreifachkomet
+  English: triple comets
+  French: comètes triples
+"43":
+  type: message
+  name: kb_ring_effects
+  German: Ringeffekte
+  English: Ring Effects
+  French: Effets d’anneau
+"44":
+  type: message
+  name: kb_animations
+  German: Animationen
+  English: Animations
+  French: Animations
+"45":
+  type: message
+  name: kb_specials
+  German: Spezialeffekte
+  English: Special Effects
+  French: Effets spéciaux
+"46":
+  type: message
+  name: kb_clocks
+  German: Uhren
+  English: Clocks
+  French: Horloges
+"47":
+  type: message
+  name: kb_colors
+  German: Einzelfarben
+  English: Solid Colors
+  French: Couleurs unies
+"48":
+  type: message
+  name: kb_menu
+  German: Menü
+  English: Menu
+  French: Menu

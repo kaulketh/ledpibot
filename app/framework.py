@@ -18,11 +18,11 @@ from telepot.namedtuple import KeyboardButton, ReplyKeyboardMarkup, \
 from config import auto_reboot, auto_reboot_time, ID_CHAT_THK, \
     running, TOKEN_TELEGRAM_BOT, commands, m_not_allowed, m_pls_select, \
     m_rebooted, m_restarted, m_started, m_stopped, m_updated, m_wrong_id, \
-    auto_start, auto_reboot_msg, auto_start_msg
+    auto_start, auto_reboot_msg, auto_start_msg, kb_menu
 from control import start_effect, service, stop_effect, peripheral_functions
 from control.reboot import AutoReboot
 from control.update import update_bot
-from functions import dictionary_of_functions, indices_of_functions, STOP, START
+from functions import dictionary_of_functions, menu_groups, STOP, START
 from logger import LOGGER, HISTORY_FILES
 
 LOG = LOGGER.getChild(__name__)
@@ -53,16 +53,23 @@ class TelepotBot:
 
         # keyboards and buttons arrangement (refer config)
         self.__rm_kb = ReplyKeyboardRemove()
-        self.__kb = []
-        for i in range(len(indices_of_functions)):
-            self.__kb.append(self.__btn_grp(indices_of_functions[i]))
-        self.__kbm = ReplyKeyboardMarkup(keyboard=self.__kb)
+        categories = list(menu_groups)
+        self.__kbm = self.__keyboard(categories[:3], [*categories[3:], STOP])
+        self.__category_keyboards = {}
+        for category, indices in menu_groups.items():
+            buttons = [commands[i] for i in indices]
+            buttons.append(kb_menu)
+            split = (len(buttons) + 1) // 2 if len(buttons) > 4 else len(buttons)
+            rows = [buttons[:split], buttons[split:]]
+            self.__category_keyboards[category] = self.__keyboard(
+                *(row for row in rows if row)
+            )
         self.__log.debug(f"Done, keyboards and buttons built.")
 
     @property
     def kb_stop(self):
         self.__log.debug("Init Stop keyboard")
-        return ReplyKeyboardMarkup(keyboard=[[self.__btn(STOP, 0)]])
+        return self.__keyboard([STOP, kb_menu])
 
     @classmethod
     def external_request(cls, msg, chat_id=None, reply_markup=None, bot=None):
@@ -72,19 +79,12 @@ class TelepotBot:
         else:
             bot.__send(ch_id=chat_id, text=msg, reply_markup=reply_markup)
 
-    # noinspection PyMethodMayBeStatic
-    def __btn(self, text, i):
-        self.__log.debug(f"create button[{i:02d}] = {text}")
-        return KeyboardButton(text=text)
-
-    # noinspection PyMethodMayBeStatic
-    def __btn_grp(self, choices: list) -> list:
-        btn_list, il = [], []
-        for i in choices:
-            btn_list.append(self.__btn(commands[i], i))
-            il.append(i)
-        self.__log.debug(f"button group {il} arranged")
-        return btn_list
+    @staticmethod
+    def __keyboard(*rows):
+        return ReplyKeyboardMarkup(
+            keyboard=[[KeyboardButton(text=text) for text in row] for row in rows],
+            resize_keyboard=True,
+        )
 
     def __send(self, ch_id, text, reply_markup, parse_mode='Markdown'):
         self.__bot.sendMessage(ch_id, text, reply_markup=reply_markup,
@@ -183,6 +183,11 @@ class TelepotBot:
             elif command in (service.Service.c_help, service.Service.c_help.lower()):
                 if stop_effect():
                     respond(service.get_help_text())
+            elif command == kb_menu:
+                request_selection()
+            elif command in self.__category_keyboards:
+                self.__send(chat_id, command,
+                            reply_markup=self.__category_keyboards[command])
             # start or stop w/o leading '/'
             elif sos:
                 if stop_effect():
