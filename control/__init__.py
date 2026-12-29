@@ -12,8 +12,8 @@ from logger import LOGGER
 from .light import LightFunction
 from .wreath import WREATH, wreath_setup
 
-ERROR = "Any error occurred: "
 flag = False
+active_effect = None
 
 clear(WREATH)
 
@@ -34,36 +34,43 @@ def set_stop_flag(new_flag):
     LOGGER.debug(flag)
 
 
-def run_thread(func_name, request_id, bot):
+def start_effect(func_name, request_id, bot):
+    global active_effect
+    function = dictionary_of_functions.get(func_name)
+    if function is None:
+        return None
+
     try:
-        f = dictionary_of_functions.get(func_name)
-        LOGGER.debug(f"Init thread for function: {f}")
-        t = LightFunction(
-            function=f,
-            wreath=WREATH,
-            name=func_name,
-            request_id=request_id,
-            bot=bot)
-        LOGGER.history(func_name)
-        t.start()
+        effect = LightFunction(function, WREATH, func_name, request_id, bot)
+        # The forked effect reads its own copy of this flag.
         set_stop_flag(False)
-        return t
-    except Exception as e:
-        LOGGER.error(f"{ERROR}{e}")
+        effect.start()
+    except Exception:
+        LOGGER.exception("Could not start effect %s", func_name)
+        return None
+
+    active_effect = effect
+    LOGGER.history(func_name)
+    return effect
 
 
-def stop_threads() -> bool:
+def stop_effect(*, record_stop=True) -> bool:
+    global active_effect
+    effect = active_effect
     try:
-        for t in LightFunction.threads:
-            if t is not None and t.is_running:
-                t.stop()
         set_stop_flag(True)
-        LOGGER.history(STOP)
-    except Exception as e:
-        LOGGER.error(f"{ERROR}{e}")
-        set_stop_flag(False)
+        if effect is not None:
+            effect.stop()
+            active_effect = None
+    except Exception:
+        LOGGER.exception("Could not stop effect")
+        return False
 
-    return flag
+    if record_stop:
+        LOGGER.history(STOP)
+    if effect is not None:
+        effect.notify_stopped()
+    return True
 
 
 def off():

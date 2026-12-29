@@ -111,6 +111,8 @@ class _LoggerMeta(type, Singleton):
         # add custom log level
         logging.addLevelName(_LoggerMeta.HISTORY, 'HISTORY')
         cls.__handler_history.setLevel(_LoggerMeta.HISTORY)
+        cls.__handler_history.addFilter(
+            lambda record: record.levelno == _LoggerMeta.HISTORY)
 
         # create formatters and setup handlers
         cls.__format_info = \

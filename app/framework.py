@@ -7,8 +7,8 @@ __maintainer__ = "Thomas Kaulke"
 __status__ = "Production"
 
 import codecs
-import datetime
 import signal
+import time
 import traceback
 
 import telepot
@@ -21,11 +21,11 @@ from config import auto_reboot, auto_reboot_time, ID_CHAT_THK, \
     running, TOKEN_TELEGRAM_BOT, commands, m_not_allowed, m_pls_select, \
     m_rebooted, m_restarted, m_started, m_stopped, m_updated, m_wrong_id, \
     auto_start, auto_reboot_msg, auto_start_msg
-from control import run_thread, service, stop_threads, peripheral_functions
+from control import start_effect, service, stop_effect, peripheral_functions
 from control.reboot import AutoReboot
 from control.update import update_bot
-from functions import indices_of_functions, STOP, START
-from logger import LOGGER, HISTORY
+from functions import dictionary_of_functions, indices_of_functions, STOP, START
+from logger import LOGGER, HISTORY_FILES
 
 admins = [ID_CHAT_THK]
 
@@ -58,7 +58,6 @@ class TelepotBot:
             self.__kb.append(self.__btn_grp(indices_of_functions[i]))
         self.__kbm = ReplyKeyboardMarkup(keyboard=self.__kb)
         self.__log.debug(f"Done, keyboards and buttons built.")
-        self.__func_thread = None
 
     @property
     def kb_stop(self):
@@ -75,7 +74,7 @@ class TelepotBot:
 
     # noinspection PyMethodMayBeStatic
     def __btn(self, text, i):
-        self.__log.debug(f"[{i:02d}] {text}")
+        self.__log.debug(f"create button[{i:02d}] = {text}")
         return KeyboardButton(text=text)
 
     # noinspection PyMethodMayBeStatic
@@ -84,13 +83,20 @@ class TelepotBot:
         for i in choices:
             btn_list.append(self.__btn(commands[i], i))
             il.append(i)
-        self.__log.debug(f"{il} arranged")
+        self.__log.debug(f"button group {il} arranged")
         return btn_list
 
     def __send(self, ch_id, text, reply_markup, parse_mode='Markdown'):
         self.__log.info(text.split(sep='/n'))
         self.__bot.sendMessage(ch_id, text, reply_markup=reply_markup,
                                parse_mode=parse_mode)
+
+    def __startup_notice(self, ch_id, text, reply_markup):
+        try:
+            self.__send(ch_id, text, reply_markup=reply_markup)
+        except Exception as exc:
+            self.__log.warning("Could not send startup notification (%s)",
+                               type(exc).__name__)
 
     # noinspection PyMethodMayBeStatic
     def __user(self, msg):
@@ -122,11 +128,6 @@ class TelepotBot:
             self.__log.warning(str(ex))
         return
 
-    def __stop_function(self, ch_id, msg) -> bool:
-        if msg is not None:
-            self.__send(ch_id, msg, reply_markup=self.__rm_kb)
-        return stop_threads()
-
     def __handle(self, msg):
         content_type, chat_type, chat_id = telepot.glance(msg)
         command = msg['text']
@@ -137,16 +138,12 @@ class TelepotBot:
             self.__send(chat_id, txt, reply_markup=self.__rm_kb)
 
         def selection_ok(selection) -> bool:
-            return command == selection and self.__stop_function(chat_id,
-                                                                 msg=None)
+            return command == selection and stop_effect()
 
         def request_selection():
             self.__send(chat_id, m_pls_select.format(self.__user(msg)[2]),
                         reply_markup=self.__kbm)
             return None
-
-        help_requested = (selection_ok(service.Service.c_help) or
-                          selection_ok(service.Service.c_help.lower()))
 
         sos = (command.startswith(STOP) or
                command.startswith(STOP.lower()) or
@@ -171,29 +168,38 @@ class TelepotBot:
                 respond(m_stopped)
             elif selection_ok('/' + service.NAME.lower()):
                 respond(service.menu)
-            elif selection_ok(service.Service.c_reboot):
-                respond(m_rebooted)
-                service.reboot_device(m_rebooted)
-            elif selection_ok(service.Service.c_restart):
-                respond(m_restarted)
-                service.restart_service(m_restarted)
+            elif command.lower() == service.Service.c_reboot.lower():
+                if service.reboot_device():
+                    respond(m_rebooted)
+                else:
+                    respond("Reboot failed. Check the service log.")
+            elif command.lower() == service.Service.c_restart.lower():
+                if service.restart_service():
+                    respond(m_restarted)
+                else:
+                    respond("Service restart failed. Check the service log.")
             elif selection_ok(service.Service.c_info):
                 info = service.system_info()
                 respond(info)
                 self.__log.info(info.replace("\n", "").replace(" ", ""))
-            elif selection_ok(service.Service.c_update):
-                respond(m_updated)
-                update_bot(m_updated)
-            elif help_requested:
-                respond(service.get_help_text())
+            elif command.lower() == service.Service.c_update.lower():
+                if stop_effect(record_stop=False):
+                    respond(m_updated)
+                    update_bot(m_updated)
+            elif command in (service.Service.c_help, service.Service.c_help.lower()):
+                if stop_effect():
+                    respond(service.get_help_text())
             # start or stop w/o leading '/'
             elif sos:
-                if self.__stop_function(chat_id, msg=None):
+                if stop_effect():
                     request_selection()
             # all other commands
-            elif any(c for c in commands if (selection_ok(c))):
-                self.__func_thread = run_thread(command, chat_id, self)
-                self.__send(chat_id, text=command, reply_markup=self.kb_stop)
+            elif command in commands:
+                is_effect = dictionary_of_functions.get(command) is not None
+                if stop_effect(record_stop=not is_effect):
+                    if not is_effect or start_effect(command, chat_id, self) is not None:
+                        self.__send(chat_id, text=command,
+                                    reply_markup=self.kb_stop)
             else:
                 # wrong command
                 self.__reply_wrong_content(chat_id, command)
@@ -202,12 +208,63 @@ class TelepotBot:
             self.__reply_wrong_content(chat_id, content_type)
         return None
 
+    def __autoreboot_control(self, restored: bool):
+        if auto_reboot:
+            try:
+                scheduler = AutoReboot(reboot_time=auto_reboot_time, bot=self)
+            except (TypeError, ValueError):
+                self.__log.error("Invalid auto_reboot_time %r. Expected HH:MM.",
+                                 auto_reboot_time)
+                return
+            scheduler.start()
+
+            markup = self.__rm_kb
+            if auto_start:
+                markup = self.kb_stop if restored else self.__kbm
+            for a in self.__admins:
+                self.__startup_notice(a, f"{auto_reboot_msg} "
+                                         f"{scheduler.scheduled_time} (local time)",
+                                      reply_markup=markup)
+
+    def __history_control(self) -> bool:
+        if not auto_start:
+            return False
+
+        cmd = ""
+        for path in HISTORY_FILES:
+            try:
+                with open(path, "r") as f:
+                    for line in reversed(f.readlines()):
+                        fields = line.rstrip().split(maxsplit=4)
+                        if len(fields) == 5 and fields[3] == "HISTORY":
+                            cmd = fields[4]
+                            break
+            except FileNotFoundError:
+                continue
+            if cmd:
+                break
+
+        restored = False
+        if dictionary_of_functions.get(cmd) is not None:
+            restored = start_effect(cmd, ID_CHAT_THK, self) is not None
+
+        if restored:
+            message = f"{auto_start_msg} {cmd}"
+            markup = self.kb_stop
+        else:
+            prompt = m_pls_select.replace(',', '').replace(' {0}', '')
+            message = f"{auto_start_msg} ----\n{prompt}"
+            markup = self.__kbm
+        self.__log.info(message)
+        for a in self.__admins:
+            self.__startup_notice(a, message, reply_markup=markup)
+        return restored
+
     def start(self):
         # welcome and run
         self.__log.debug(running)
         for a in self.__admins:
-            self.__send(a, m_started, reply_markup=self.__rm_kb)
-        MessageLoop(self.__bot, {'chat': self.__handle}).run_as_thread()
+            self.__startup_notice(a, m_started, reply_markup=self.__rm_kb)
 
         # TODO: implement considering of translation of
         #  stored command after language change
@@ -215,60 +272,12 @@ class TelepotBot:
         #  translations with this key, depending of set language
         #  and execute/set command text
 
-        # history check
-        first_line = "new file"
-        try:  # file check
-            with open(HISTORY, "r") as f:
-                lines = f.readlines()
-                if lines:
-                    pass
-                else:
-                    raise ValueError("Empty file")
-        except (FileNotFoundError, ValueError):
-            # new empty file
-            with open(HISTORY, "w") as f:
-                f.write(f"{first_line}\n")
-            with open(HISTORY, "r") as f:
-                lines = f.readlines()
-        line = lines[-1]
-        self.__log.debug(line.strip())
-        cmd = line.partition(" HISTORY ")[2].rstrip()
-
-        # check autostart and run stored function
-        new_file = lines[0].startswith(first_line)
-        stop_stored = cmd == STOP
-        log = auto_start_msg
-        if auto_start:
-            if stop_stored or new_file:
-                log += " ----"
-                kbm = self.__kbm if not auto_reboot else None
-                m = (f"{log}\n"
-                     f"{m_pls_select.replace(',', '').replace(' {0}', '')}")
-                open(HISTORY, "w").close()
-                self.__send(ID_CHAT_THK, m, reply_markup=kbm)
-            else:
-                log += f" {cmd}"
-                self.__func_thread = run_thread(cmd, ID_CHAT_THK, self)
-                for a in self.__admins:
-                    self.__send(a, log, reply_markup=self.kb_stop)
-            self.__log.info(log)
+        # autostart last stored function
+        restored = self.__history_control()
 
         # auto reboot check and initializing
-        if auto_reboot:
-            self.__log.info(auto_reboot_msg)
-            for a in self.__admins:
-                if auto_start and stop_stored:
-                    m = self.__kbm
-                elif auto_start and not stop_stored:
-                    m = self.kb_stop
-                else:
-                    m = self.__rm_kb
-                self.__send(a, f"{auto_reboot_msg} "
-                               f"{auto_reboot_time}"
-                               f":{datetime.datetime.now().second:02d} "
-                               f"CET",
-                            reply_markup=m)
-            AutoReboot(reboot_time=auto_reboot_time, bot=self).start()
+        self.__autoreboot_control(restored)
+        MessageLoop(self.__bot, {'chat': self.__handle}).run_as_thread()
 
         # main loop
         backoff = 1  # start with 1 second
@@ -292,8 +301,6 @@ class TelepotBot:
                 # Increase backoff for next time
                 backoff = min(backoff * 2, max_backoff)
                 continue  # DO NOT EXIT
-
-
 
 
 def main():

@@ -6,62 +6,44 @@ __email__ = "kaulketh@gmail.com"
 __maintainer__ = "Thomas Kaulke"
 __status__ = "Production"
 
-import time
-from multiprocessing import Process
-from threading import Thread
+from multiprocessing import get_context
 
 # noinspection PyUnresolvedReferences
 from config import led_brightness, m_stop_f
-from functions.effects import clear
+from functions.effects import Effect
 from logger import LOGGER
 
 
-class LightFunction(Thread):
-    log = LOGGER
-    threads = []
-    name = "LightFunction"
-
-    def __init__(self, function, wreath, name=None, request_id=None, bot=None):
-        super(LightFunction, self).__init__()
-        self.__function = function
+class LightFunction:
+    def __init__(self, function, wreath, name, request_id, bot):
         self.__wreath = wreath
-        self.__f_name = \
-            function.__name__ if name is None else name
+        self.__name = name
         self.__chat_id = request_id
         self.__bot = bot
-        self.__do_run = True
-        LightFunction.log.debug(
-            f"Initialize instance of {self.__class__.__name__} {self}")
+        # The initialized Raspberry Pi LED driver must be inherited.
+        self.__process = get_context("fork").Process(
+            target=function, name=name, args=(wreath,))
 
-    @property
-    def __process(self):
-        f_process = Process(target=self.__function, name=self.__f_name,
-                            args=(self.__wreath,))
-        f_process.start()
-        return f_process
-
-    @property
-    def is_running(self) -> bool:
-        return self.__do_run
-
-    def run(self):
-        LightFunction.log.info(f"{self.__f_name} {self.__function}")
-        p = self.__process
-        LightFunction.threads.append(self)
-        while self.__do_run:
-            time.sleep(1)
-        # stop
-        p.terminate()
-        clear(self.__wreath)
-        self.__wreath.setBrightness(led_brightness)
-        LightFunction.threads.remove(self)
+    def start(self):
+        LOGGER.info("Starting effect %s", self.__name)
+        self.__process.start()
 
     def stop(self):
-        self.__do_run = False
-        LightFunction.log.debug(f"{self.__f_name} {self.__function}")
-        self.__bot.external_request(m_stop_f.format(self.__f_name),
-                                    reply_markup=None,
-                                    chat_id=self.__chat_id, bot=self.__bot)
+        if self.__process.is_alive():
+            self.__process.terminate()
+        self.__process.join()
+        Effect(self.__wreath).clear()
+        self.__wreath.setBrightness(led_brightness)
+        self.__process.close()
+
+    def notify_stopped(self):
+        try:
+            self.__bot.external_request(m_stop_f.format(self.__name),
+                                        reply_markup=None,
+                                        chat_id=self.__chat_id, bot=self.__bot)
+        except Exception as exc:
+            LOGGER.warning("Could not send effect stop notification (%s)",
+                           type(exc).__name__)
 
 
 if __name__ == '__main__':
