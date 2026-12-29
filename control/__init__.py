@@ -37,6 +37,8 @@ def set_stop_flag(new_flag):
 def run_thread(func_name, request_id, bot):
     try:
         f = dictionary_of_functions.get(func_name)
+        if f is None:
+            return None
         LOGGER.debug(f"Init thread for function: {f}")
         t = LightFunction(
             function=f,
@@ -44,21 +46,22 @@ def run_thread(func_name, request_id, bot):
             name=func_name,
             request_id=request_id,
             bot=bot)
-        LOGGER.history(func_name)
         t.start()
+        LOGGER.history(func_name)
         set_stop_flag(False)
         return t
     except Exception as e:
         LOGGER.error(f"{ERROR}{e}")
 
 
-def stop_threads() -> bool:
+def stop_threads(*, record_stop=True) -> bool:
     try:
         for t in LightFunction.threads:
             if t is not None and t.is_running:
                 t.stop()
         set_stop_flag(True)
-        LOGGER.history(STOP)
+        if record_stop:
+            LOGGER.history(STOP)
     except Exception as e:
         LOGGER.error(f"{ERROR}{e}")
         set_stop_flag(False)

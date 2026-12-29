@@ -25,7 +25,7 @@ from control import run_thread, service, stop_threads, peripheral_functions
 from control.reboot import AutoReboot
 from control.update import update_bot
 from functions import dictionary_of_functions, indices_of_functions, STOP, START
-from logger import LOGGER, HISTORY
+from logger import LOGGER, HISTORY_FILES
 
 admins = [ID_CHAT_THK]
 
@@ -129,10 +129,10 @@ class TelepotBot:
             self.__log.warning(str(ex))
         return
 
-    def __stop_function(self, ch_id, msg) -> bool:
+    def __stop_function(self, ch_id, msg, *, record_stop=True) -> bool:
         if msg is not None:
             self.__send(ch_id, msg, reply_markup=self.__rm_kb)
-        return stop_threads()
+        return stop_threads(record_stop=record_stop)
 
     def __handle(self, msg):
         content_type, chat_type, chat_id = telepot.glance(msg)
@@ -192,9 +192,10 @@ class TelepotBot:
                 info = service.system_info()
                 respond(info)
                 self.__log.info(info.replace("\n", "").replace(" ", ""))
-            elif selection_ok(service.Service.c_update):
-                respond(m_updated)
-                update_bot(m_updated)
+            elif command.lower() == service.Service.c_update.lower():
+                if self.__stop_function(chat_id, msg=None, record_stop=False):
+                    respond(m_updated)
+                    update_bot(m_updated)
             elif help_requested:
                 respond(service.get_help_text())
             # start or stop w/o leading '/'
@@ -202,9 +203,15 @@ class TelepotBot:
                 if self.__stop_function(chat_id, msg=None):
                     request_selection()
             # all other commands
-            elif any(c for c in commands if (selection_ok(c))):
-                self.__func_thread = run_thread(command, chat_id, self)
-                self.__send(chat_id, text=command, reply_markup=self.kb_stop)
+            elif command in commands:
+                is_effect = dictionary_of_functions.get(command) is not None
+                if self.__stop_function(chat_id, msg=None,
+                                        record_stop=not is_effect):
+                    if is_effect:
+                        self.__func_thread = run_thread(command, chat_id, self)
+                    if not is_effect or self.__func_thread is not None:
+                        self.__send(chat_id, text=command,
+                                    reply_markup=self.kb_stop)
             else:
                 # wrong command
                 self.__reply_wrong_content(chat_id, command)
@@ -235,15 +242,18 @@ class TelepotBot:
             return False
 
         cmd = ""
-        try:
-            with open(HISTORY, "r") as f:
-                for line in reversed(f.readlines()):
-                    fields = line.rstrip().split(maxsplit=4)
-                    if len(fields) == 5 and fields[3] == "HISTORY":
-                        cmd = fields[4]
-                        break
-        except FileNotFoundError:
-            pass
+        for path in HISTORY_FILES:
+            try:
+                with open(path, "r") as f:
+                    for line in reversed(f.readlines()):
+                        fields = line.rstrip().split(maxsplit=4)
+                        if len(fields) == 5 and fields[3] == "HISTORY":
+                            cmd = fields[4]
+                            break
+            except FileNotFoundError:
+                continue
+            if cmd:
+                break
 
         restored = False
         if dictionary_of_functions.get(cmd) is not None:
