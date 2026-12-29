@@ -21,7 +21,7 @@ from config import auto_reboot, auto_reboot_time, ID_CHAT_THK, \
     running, TOKEN_TELEGRAM_BOT, commands, m_not_allowed, m_pls_select, \
     m_rebooted, m_restarted, m_started, m_stopped, m_updated, m_wrong_id, \
     auto_start, auto_reboot_msg, auto_start_msg
-from control import run_thread, service, stop_threads, peripheral_functions
+from control import start_effect, service, stop_effect, peripheral_functions
 from control.reboot import AutoReboot
 from control.update import update_bot
 from functions import dictionary_of_functions, indices_of_functions, STOP, START
@@ -58,7 +58,6 @@ class TelepotBot:
             self.__kb.append(self.__btn_grp(indices_of_functions[i]))
         self.__kbm = ReplyKeyboardMarkup(keyboard=self.__kb)
         self.__log.debug(f"Done, keyboards and buttons built.")
-        self.__func_thread = None
 
     @property
     def kb_stop(self):
@@ -129,11 +128,6 @@ class TelepotBot:
             self.__log.warning(str(ex))
         return
 
-    def __stop_function(self, ch_id, msg, *, record_stop=True) -> bool:
-        if msg is not None:
-            self.__send(ch_id, msg, reply_markup=self.__rm_kb)
-        return stop_threads(record_stop=record_stop)
-
     def __handle(self, msg):
         content_type, chat_type, chat_id = telepot.glance(msg)
         command = msg['text']
@@ -144,16 +138,12 @@ class TelepotBot:
             self.__send(chat_id, txt, reply_markup=self.__rm_kb)
 
         def selection_ok(selection) -> bool:
-            return command == selection and self.__stop_function(chat_id,
-                                                                 msg=None)
+            return command == selection and stop_effect()
 
         def request_selection():
             self.__send(chat_id, m_pls_select.format(self.__user(msg)[2]),
                         reply_markup=self.__kbm)
             return None
-
-        help_requested = (selection_ok(service.Service.c_help) or
-                          selection_ok(service.Service.c_help.lower()))
 
         sos = (command.startswith(STOP) or
                command.startswith(STOP.lower()) or
@@ -193,23 +183,21 @@ class TelepotBot:
                 respond(info)
                 self.__log.info(info.replace("\n", "").replace(" ", ""))
             elif command.lower() == service.Service.c_update.lower():
-                if self.__stop_function(chat_id, msg=None, record_stop=False):
+                if stop_effect(record_stop=False):
                     respond(m_updated)
                     update_bot(m_updated)
-            elif help_requested:
-                respond(service.get_help_text())
+            elif command in (service.Service.c_help, service.Service.c_help.lower()):
+                if stop_effect():
+                    respond(service.get_help_text())
             # start or stop w/o leading '/'
             elif sos:
-                if self.__stop_function(chat_id, msg=None):
+                if stop_effect():
                     request_selection()
             # all other commands
             elif command in commands:
                 is_effect = dictionary_of_functions.get(command) is not None
-                if self.__stop_function(chat_id, msg=None,
-                                        record_stop=not is_effect):
-                    if is_effect:
-                        self.__func_thread = run_thread(command, chat_id, self)
-                    if not is_effect or self.__func_thread is not None:
+                if stop_effect(record_stop=not is_effect):
+                    if not is_effect or start_effect(command, chat_id, self) is not None:
                         self.__send(chat_id, text=command,
                                     reply_markup=self.kb_stop)
             else:
@@ -258,8 +246,7 @@ class TelepotBot:
 
         restored = False
         if dictionary_of_functions.get(cmd) is not None:
-            self.__func_thread = run_thread(cmd, ID_CHAT_THK, self)
-            restored = self.__func_thread is not None
+            restored = start_effect(cmd, ID_CHAT_THK, self) is not None
 
         if restored:
             message = f"{auto_start_msg} {cmd}"
