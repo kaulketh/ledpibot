@@ -17,9 +17,11 @@ from functions.color import OwnColors
 from functions.effects import clear
 from logger import LOGGER
 
+LOG = LOGGER.getChild(__name__)
+
 
 class Colorant:
-    log = LOGGER
+    log = LOG
 
     def __init__(self, fairy_lights: Adafruit_NeoPixel, color_key=None):
         self.__fairy_lights = fairy_lights
@@ -51,10 +53,10 @@ class Colorant:
                 self.__fairy_lights.setPixelColor(i, color)
             self.__fairy_lights.show()
         except KeyboardInterrupt:
-            Colorant.log.warn("KeyboardInterrupt")
+            Colorant.log.warning("KeyboardInterrupt")
             exit()
-        except Exception as e:
-            Colorant.log.error(f"An error occurs: {e}")
+        except Exception:
+            Colorant.log.exception("Color effect failed")
             exit()
 
     def run(self, key, brightness):

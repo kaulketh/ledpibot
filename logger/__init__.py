@@ -1,11 +1,5 @@
-from .logger import PreconfiguredLogger
+"""Application logging and the paths used to restore LED effects."""
 
-# instantiate logger
-LOGGER = PreconfiguredLogger.instance
-"""preconfigured Singleton logger instance, for settings refer 'logger.yaml'"""
+from .logger import HISTORY, HISTORY_FILES, LOGGER, LOGS
 
-HISTORY = PreconfiguredLogger.HIS_LOG
-HISTORY_FILES = (HISTORY,) + tuple(
-    f"{HISTORY}.{index}" for index in range(1, PreconfiguredLogger.BACK_COUNT + 1)
-)
-LOGS = PreconfiguredLogger.log_folder
+__all__ = ["HISTORY", "HISTORY_FILES", "LOGGER", "LOGS"]

@@ -1,5 +1,8 @@
 LOGGER_NAME: "LedPiBot"
+# Write DEBUG and higher to debug.log.
 DEBUG_LOG: true
+# Minimum level for stdout, independent of debug.log.
+CONSOLE_LEVEL: INFO
 DIRECTORY: "logs"
 
 DEBUG_FILE: "debug.log"

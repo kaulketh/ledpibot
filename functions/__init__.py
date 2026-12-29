@@ -19,6 +19,8 @@ from .colorant import run_blue, run_demo, run_demo2, run_green, run_orange, \
 from .effects import run_rainbow, run_rainbow_chaser, run_rainbow_cycle, \
     run_theater
 
+LOG = LOGGER.getChild(__name__)
+
 STOP = commands[0]
 START = commands[1]
 
@@ -50,10 +52,10 @@ def assigned():
         for i in range(len(commands)):
             f = funcs[i]
             dic[commands[i]] = f
-            LOGGER.debug(f"setup animation/effect[{i:02d}] {commands[i]}: {f}")
+            LOG.debug(f"setup animation/effect[{i:02d}] {commands[i]}: {f}")
         return dic, indices
-    except Exception as ex:
-        LOGGER.error(f"{ex}")
+    except Exception:
+        LOG.exception("Could not register LED effects")
 
 
 dictionary_of_functions, indices_of_functions = assigned()

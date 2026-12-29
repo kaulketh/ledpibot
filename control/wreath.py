@@ -16,10 +16,12 @@ from config import led_brightness, led_brightness_day, led_brightness_night, \
     led_invert, led_pin
 from logger import LOGGER
 
+LOG = LOGGER.getChild(__name__)
+
 
 class LightWreath:
     name = "LED-Light Wreath"
-    log = LOGGER
+    log = LOG
 
     @classmethod
     def setup(cls, light_wreath: Adafruit_NeoPixel):

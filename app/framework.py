@@ -6,10 +6,8 @@ __email__ = "kaulketh@gmail.com"
 __maintainer__ = "Thomas Kaulke"
 __status__ = "Production"
 
-import codecs
 import signal
 import time
-import traceback
 
 import telepot
 from telepot.loop import MessageLoop
@@ -26,6 +24,8 @@ from control.reboot import AutoReboot
 from control.update import update_bot
 from functions import dictionary_of_functions, indices_of_functions, STOP, START
 from logger import LOGGER, HISTORY_FILES
+
+LOG = LOGGER.getChild(__name__)
 
 admins = [ID_CHAT_THK]
 
@@ -44,7 +44,7 @@ class TelepotBot:
         :type t: str
         :type ids: list of int
         """
-        self.__log = LOGGER
+        self.__log = LOG
         self.__log.debug(
             f"Initialize instance of {self.__class__.__name__} {self}")
         self.__token = t
@@ -87,9 +87,9 @@ class TelepotBot:
         return btn_list
 
     def __send(self, ch_id, text, reply_markup, parse_mode='Markdown'):
-        self.__log.info(text.split(sep='/n'))
         self.__bot.sendMessage(ch_id, text, reply_markup=reply_markup,
                                parse_mode=parse_mode)
+        self.__log.debug("Telegram reply sent")
 
     def __startup_notice(self, ch_id, text, reply_markup):
         try:
@@ -108,30 +108,24 @@ class TelepotBot:
         return user_id, username, first_name, last_name
 
     def __reply_wrong_id(self, ch_id, msg):
+        self.__log.warning("Rejected Telegram message from unauthorized chat")
         try:
             uid, nick, first, last = self.__user(msg)
-            log_msg = f"Unauthorized access: ID " \
-                      f"{ch_id} User:{nick}, {first} {last}"
             self.__send(ch_id, m_wrong_id.format(uid, nick, first, last),
                         reply_markup=self.__rm_kb)
-            raise Exception(log_msg)
-        except Exception as ex:
-            self.__log.warning(f"{ex}")
+        except Exception as exc:
+            self.__log.warning("Could not send access rejection (%s)",
+                               type(exc).__name__)
 
-    def __reply_wrong_content(self, ch_id, content):
-        try:
-            got = str(codecs.encode(content, 'utf-8')).replace('b', '')
-            raise Exception(f'Not allowed input: {got}')
-        except Exception as ex:
-            self.__send(ch_id, m_not_allowed, parse_mode='MarkdownV2',
-                        reply_markup=None)
-            self.__log.warning(str(ex))
-        return
+    def __reply_wrong_content(self, ch_id):
+        self.__log.warning("Rejected unsupported Telegram input")
+        self.__send(ch_id, m_not_allowed, parse_mode='MarkdownV2',
+                    reply_markup=None)
 
     def __handle(self, msg):
-        content_type, chat_type, chat_id = telepot.glance(msg)
-        command = msg['text']
-        self.__log.debug(msg)
+        content_type, _, chat_id = telepot.glance(msg)
+        command = msg.get('text', '')
+        self.__log.debug("Received Telegram message of type %s", content_type)
 
         # helper
         def respond(txt):
@@ -154,13 +148,14 @@ class TelepotBot:
         if chat_id not in self.__admins:
             self.__reply_wrong_id(chat_id, msg)
             uid, nick, first, last = self.__user(msg)
-            m = f"{msg['text']} -> {chat_id}, {uid} {nick}, {first} {last}"
+            text = msg.get('text', content_type)
+            m = f"{text} -> {chat_id}, {uid} {nick}, {first} {last}"
             self.external_request(msg=m, chat_id=ID_CHAT_THK, bot=self)
             return None
 
         # check content
         if content_type == 'text':
-            self.__log.info(command)
+            self.__log.debug("Processing Telegram text input")
             # Bot menu respectively Telegram-in-app-commands
             if selection_ok("/start"):
                 request_selection()
@@ -181,7 +176,6 @@ class TelepotBot:
             elif selection_ok(service.Service.c_info):
                 info = service.system_info()
                 respond(info)
-                self.__log.info(info.replace("\n", "").replace(" ", ""))
             elif command.lower() == service.Service.c_update.lower():
                 if stop_effect(record_stop=False):
                     respond(m_updated)
@@ -202,10 +196,10 @@ class TelepotBot:
                                     reply_markup=self.kb_stop)
             else:
                 # wrong command
-                self.__reply_wrong_content(chat_id, command)
+                self.__reply_wrong_content(chat_id)
         else:
             # wrong type
-            self.__reply_wrong_content(chat_id, content_type)
+            self.__reply_wrong_content(chat_id)
         return None
 
     def __autoreboot_control(self, restored: bool):
@@ -233,13 +227,16 @@ class TelepotBot:
         cmd = ""
         for path in HISTORY_FILES:
             try:
-                with open(path, "r") as f:
+                with open(path, encoding="utf-8", errors="replace") as f:
                     for line in reversed(f.readlines()):
                         fields = line.rstrip().split(maxsplit=4)
                         if len(fields) == 5 and fields[3] == "HISTORY":
                             cmd = fields[4]
                             break
             except FileNotFoundError:
+                continue
+            except OSError:
+                self.__log.exception("Could not read effect history from %s", path)
                 continue
             if cmd:
                 break
@@ -289,13 +286,12 @@ class TelepotBot:
                 self.__log.warning('Program interrupted')
                 peripheral_functions.get(3)()
                 exit()
-            except Exception as e:
-                self.__log.error(f"Polling error: {traceback.format_exc()}")
-                self.__log.exception(e)
+            except Exception:
+                self.__log.exception("Bot wait loop failed")
                 peripheral_functions.get(3)()
 
                 # Apply exponential backoff
-                self.__log.error(f"Retrying in {backoff} seconds...")
+                self.__log.warning("Retrying in %s seconds", backoff)
                 time.sleep(backoff)  # cooldown
 
                 # Increase backoff for next time

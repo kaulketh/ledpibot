@@ -16,9 +16,11 @@ from control.wreath import wreath_setup
 from functions.color import OwnColors
 from logger import LOGGER
 
+LOG = LOGGER.getChild(__name__)
+
 
 class Effect:
-    log = LOGGER
+    log = LOG
     spectrum = 255
 
     def __init__(self, fairy_lights: Adafruit_NeoPixel):
@@ -150,8 +152,8 @@ def clear(wreath):
     except KeyboardInterrupt:
         Effect.log.warning("KeyboardInterrupt")
         exit()
-    except Exception as e:
-        Effect.log.error(f"Any error occurs: {e}")
+    except Exception:
+        Effect.log.exception("LED animation failed")
         exit()
 
 
@@ -188,8 +190,8 @@ def wipe_second(wreath, color, pivot, back_again=True):
     except KeyboardInterrupt:
         Effect.log.warning("KeyboardInterrupt")
         exit()
-    except Exception as e:
-        Effect.log.error(f"Any error occurs: {e}")
+    except Exception:
+        Effect.log.exception("LED animation failed")
         exit()
 
 

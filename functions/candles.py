@@ -13,9 +13,11 @@ from rpi_ws281x import Color
 
 from logger import LOGGER
 
+LOG = LOGGER.getChild(__name__)
+
 
 class Candles:
-    logger = LOGGER
+    logger = LOG
     RED = 255
     GREEN = 150
     BLUE = 0
@@ -41,8 +43,8 @@ class Candles:
             except KeyboardInterrupt:
                 Candles.logger.warning("KeyboardInterrupt")
                 exit()
-            except Exception as e:
-                Candles.logger.error(f"Any error occurs: {e}")
+            except Exception:
+                Candles.logger.exception("Candle effect failed")
                 exit()
             finally:
                 import control
