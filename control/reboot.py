@@ -22,6 +22,10 @@ class AutoReboot(Thread):
         self.__reboot_time = datetime.datetime.strptime(reboot_time, "%H:%M").time()
         self.__bot = bot
 
+    @property
+    def scheduled_time(self) -> str:
+        return self.__reboot_time.strftime("%H:%M")
+
     def run(self):
         now = datetime.datetime.now()
         next_reboot = datetime.datetime.combine(now.date(), self.__reboot_time)

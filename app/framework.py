@@ -223,18 +223,19 @@ class TelepotBot:
     def __autoreboot_control(self, restored: bool):
         if auto_reboot:
             try:
-                AutoReboot(reboot_time=auto_reboot_time, bot=self).start()
+                scheduler = AutoReboot(reboot_time=auto_reboot_time, bot=self)
             except (TypeError, ValueError):
                 self.__log.error("Invalid auto_reboot_time %r. Expected HH:MM.",
                                  auto_reboot_time)
                 return
+            scheduler.start()
 
             markup = self.__rm_kb
             if auto_start:
                 markup = self.kb_stop if restored else self.__kbm
             for a in self.__admins:
                 self.__startup_notice(a, f"{auto_reboot_msg} "
-                                         f"{auto_reboot_time} (local time)",
+                                         f"{scheduler.scheduled_time} (local time)",
                                       reply_markup=markup)
 
     def __history_control(self) -> bool:
