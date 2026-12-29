@@ -6,7 +6,7 @@ __email__ = "kaulketh@gmail.com"
 __maintainer__ = "Thomas Kaulke"
 __status__ = "Production"
 
-import os
+import shlex
 import subprocess
 
 from logger import LOGGER
@@ -93,9 +93,15 @@ class Service:
                     self.__logger.info(f"{self.__log_msg} [{self.__command}]")
                 else:
                     self.__logger.info(self.__command)
-                os.system(self.__command)
-            except Exception as e:
-                self.__logger.error(f"{e}")
+                subprocess.run(shlex.split(self.__command), check=True,
+                               capture_output=True, text=True)
+                return True
+            except subprocess.CalledProcessError as e:
+                self.__logger.error("%s failed (exit %s): %s", self.__command,
+                                    e.returncode, e.stderr.strip())
+            except OSError as e:
+                self.__logger.error("%s failed: %s", self.__command, e)
+            return False
         else:
             raise Exception("No executable command found!")
 
@@ -167,11 +173,12 @@ class Service:
 
 
 def reboot_device(log_msg: str = None):
-    Service("sudo reboot", log_msg).execute_os_command()
+    return Service("sudo -n reboot", log_msg).execute_os_command()
 
 
 def restart_service(log_msg: str = None):
-    Service(f"sudo systemctl restart {SYSTEMD}", log_msg).execute_os_command()
+    return Service(f"sudo -n systemctl restart {SYSTEMD}",
+                   log_msg).execute_os_command()
 
 
 def system_info():
