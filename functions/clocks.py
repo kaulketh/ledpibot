@@ -65,7 +65,8 @@ class Clock:
     def __hands(self):
         _div = 60 / self.__fairy_lights.numPixels()
         now = wreath_setup(self.__fairy_lights)[0]
-        seconds_led = int(now.second / _div)
+        seconds = now.second + now.microsecond / 1_000_000
+        seconds_led = int(seconds / _div)
         minutes_led = int(now.minute / _div)
         hours_led = now.hour % 12 * 2
         return hours_led, minutes_led, seconds_led
@@ -75,14 +76,14 @@ class Clock:
         Gradual increase of color intensity of clock hands
         """
 
-        def _color(ints, pixel, r=.0, g=.0, b=.0):
+        def _color(ints, pixel, r, g, b):
             def color_part(pxl, clr):
                 ret = int((pxl + 1) * (ints / (clr + 1)))
                 return ret if pxl <= clr else 0
 
             return Color(color_part(pixel, r) if r > 0 else 0,
                          color_part(pixel, g) if g > 0 else 0,
-                         color_part(pixel, b) if b > 0 else 0)
+                         color_part(pixel, b) if b is not None else 0)
 
         for i in range(hand_range[0], hand_range[1]):
             c = _color(intensity, i - hand_range[0], red, green, blue)
@@ -129,15 +130,11 @@ class Clock:
         self.__fairy_lights.show()
 
     def _one(self):
-        for i in range(0, self.__fairy_lights.numPixels(), 1):
-            self.__fairy_lights.setPixelColor(self.__h_hand,
-                                              OwnColors.color.RED)
-            self.__expanded_minute_hand(OwnColors.color.RED,
-                                        OwnColors.color.BLUE)
-            if i == self.__s_hand:
-                self.__fairy_lights.setPixelColor(i, OwnColors.color.YELLOW)
-            else:
-                self.__fairy_lights.setPixelColor(i, OwnColors.color.OFF)
+        for i in range(self.__fairy_lights.numPixels()):
+            self.__fairy_lights.setPixelColor(i, OwnColors.color.OFF)
+        self.__fairy_lights.setPixelColor(self.__h_hand, OwnColors.color.RED)
+        self.__expanded_minute_hand(OwnColors.color.RED, OwnColors.color.BLUE)
+        self.__fairy_lights.setPixelColor(self.__s_hand, OwnColors.color.YELLOW)
         self.__fairy_lights.show()
         time.sleep(Clock.REFRESH)
 
@@ -188,35 +185,26 @@ class Clock:
             else:
                 led_wreath.setPixelColor(led, OwnColors.color.BLUE)
 
-        def seconds(leds_per_2500ms, led_wreath):
-            for led in range(0, leds_per_2500ms, 1):
-                if 0 < (led + 1) < led_wreath.numPixels():
-                    led_wreath.setPixelColor(
-                        led + 1, OwnColors.color.less_intense_green)
-                if (led + 1) == led_wreath.numPixels():
-                    led_wreath.setPixelColor(
-                        0, OwnColors.color.less_intense_green)
-
+        for led in range(self.__fairy_lights.numPixels()):
+            self.__fairy_lights.setPixelColor(led, OwnColors.color.OFF)
         dial(self.__fairy_lights)
-        seconds(self.__s_hand, self.__fairy_lights)
+        for led in range(self.__s_hand + 1):
+            self.__fairy_lights.setPixelColor(led, OwnColors.color.less_intense_green)
         minute(self.__m_hand, self.__h_hand, self.__fairy_lights)
         hour(self.__h_hand, self.__fairy_lights)
 
         self.__fairy_lights.show()
         time.sleep(2 * Clock.REFRESH)
-        if self.__s_hand == self.__fairy_lights.numPixels():
-            time.sleep(13 * Clock.REFRESH)
-            clear(self.__fairy_lights)
 
     def _four(self):
+        self.__gic(red=self.__h_hand,
+                   green=self.__m_hand,
+                   blue=self.__s_hand,
+                   hand_range=(0, self.__fairy_lights.numPixels()),
+                   intensity=100)
         if self.__h_hand == 0:
-            self.__twelfth_hour(0, self.__m_hand, self.__s_hand, 1, 0, 0)
-        else:
-            self.__gic(red=self.__h_hand,
-                       green=self.__m_hand,
-                       blue=self.__s_hand,
-                       hand_range=(0, self.__fairy_lights.numPixels()),
-                       intensity=100)
+            self.__fairy_lights.setPixelColor(
+                0, Color(50, 0, 100 // (self.__s_hand + 1)))
         self.__fairy_lights.show()
         time.sleep(Clock.REFRESH)
 
@@ -245,7 +233,7 @@ class Clock:
 
     def _six(self):
         if self.__h_hand == 0:
-            self.__twelfth_hour(0, self.__m_hand, self.__h_hand, 0, 0, 1)
+            self.__twelfth_hour(0, self.__m_hand, None, 0, 0, 1)
         else:
             self.__gic(red=0,
                        green=self.__m_hand,
@@ -266,7 +254,7 @@ class Clock:
 
         else:
             minute_hand_values = self.__m_hand / 2, 12
-        self.__gic(red=0, green=0, blue=0,
+        self.__gic(red=0, green=0, blue=None,
                    hand_range=(0, self.__fairy_lights.numPixels()),
                    intensity=100)
         m, max_m = minute_hand_values
