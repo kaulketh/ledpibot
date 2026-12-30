@@ -62,13 +62,15 @@ To set the times, edit `animation_schedule` in `config/settings.yaml` and restar
 • *Strobe* — rapid white flashes
 
 *Clocks*
-• *Clock 1* — red hours, blue minutes, yellow seconds
-• *Clock 2* — red hours, blue minutes with a blue sweep
-• *Clock 3* — red hours, blue minutes, green seconds arc
-• *Clock 4* — overlapping color gradients for all three hands
-• *Clock 5* — red hours, blue minutes, yellow pendulum
-• *Clock 6* — green minutes and blue hours in gradients
-• *Clock 7* — white minutes on the right, blue hours on the left
+• *Three Hands* (Clock 1) — red hours, blue minutes, yellow seconds
+• *Minute Wave* (Clock 2) — red hours, blue minutes with a blue sweep
+• *Seconds Arc* (Clock 3) — red hours, blue minutes, green seconds arc
+• *Color Layers* (Clock 4) — overlapping color gradients for all three hands
+• *Light Pendulum* (Clock 5) — red hours, blue minutes, yellow pendulum
+• *Lagoon* (Clock 6) — green minutes and blue hours in gradients
+• *Split Dial* (Clock 7) — white minutes on the right, blue-green hours on the left
+• *Orbit Clock* — amber hours on a 24-hour dial, cyan minutes and a violet seconds comet
+• *Bead Clock* — four groups read clockwise as HH:MM. White counts as five, amber or cyan as one.
 
 *Solid Colors*
 Set the whole ring to red, blue, green, white, yellow, orange or violet.
