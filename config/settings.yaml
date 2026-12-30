@@ -43,6 +43,12 @@ auto_start:
 auto_start_msg:
   value: Auto start
   comment: null
+animation_schedule:
+  value:
+    enabled: false
+    stop_at: '23:00'
+    start_at: '07:00'
+  comment: Pause LED effects daily between these local times.
 language:
   value: English
   comment: 'language keys: German, English, French'

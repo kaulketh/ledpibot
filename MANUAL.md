@@ -106,6 +106,25 @@ auto_start:
   value: true
 ```
 
+### Daily animation pause
+
+Enable the animation schedule in [`config/settings.yaml`](config/settings.yaml)
+and restart the bot. Times use the Raspberry Pi's local clock and may span
+midnight. In this example the LEDs turn off at 23:00 and the last active effect
+starts again from the beginning at 07:00.
+
+```yaml
+animation_schedule:
+  value:
+    enabled: true
+    stop_at: '23:00'
+    start_at: '07:00'
+```
+
+During the pause, new effect selections are blocked. Use **Stop** or send
+**/stop** to cancel the pending restart. If the bot restarts during the pause,
+`auto_start` controls whether it remembers the last effect for the morning.
+
 ## Logging
 
 The bot creates a `logs/` directory in the project root. With the shipped settings, the console shows messages at `INFO` level and above.
