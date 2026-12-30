@@ -1,89 +1,118 @@
-## Operation Manual
-Note: The authorized Telegram chat ID(s) and bot token are stored in a hidden file (secret.py) that is not provided here, but is imported or used at runtime.
-    
-* **Important Settings (_config/settings.yaml_):**
-    Set chat language, possible language keys: German, English, French <br>Only the chat language can set, logging and service functionality and related messages are hard coded in English.
-    ````yaml
-    language:
-      value: English
-    ````
-      
-    **Auto reboot** about at specified time if enabled    
-    ````yaml
-    auto_reboot:
-      value: false
-    auto_reboot_time:
-      value: '00:30'
-    ````
-  
-    **Auto brightness**: Settings to reduce brightness of the LEDs due given period
-    ````yaml script
-    led_brightness_day:
-      value: 200
-    led_brightness_night:
-      value: 100
-    led_cut_off_morning:
-      value: 7
-    led_cut_off_night:
-      value: 18
-    ````
-  
-    **Auto start**: Starts the last running function automatically, e.g. after power failure or reboot 
-    ````yaml script
-    auto_start:
-        value: false
-    ````
+# LedPiBot operation manual
 
-* **Main mode (run script _bot.py_)**
-    * All settings are read/created/imported and set
-    * Dictionaries are built (i.e. for functions to call)
-    * Labels and message texts are loaded, buttons are arranged.
-    * Bot will inform user that it is ready to use via message
-    * Use in-app command **/start** to start
-    * Bot welcomes the user
-    * Open Ring Effects, Animations, Special Effects, Clocks or Solid Colors and select an effect
-    * Bot answers with called function
-    * Choose **Stop** to end the effect or **Menu** to browse the categories while it runs
-    * It is possible to call in-app commands at any time!
-        * In-app commands have to declare via BotFather in the app
-            * **/start**
-            * **/stop**
-            * **/service**
-            * **/help**
-        * **Call of a built-in command will break any running function!**
-* **Functions/Animations:**
-    * _**Clocks**_
-        * **Clock 1** One LED per 'watch hand', red hour hand, blue minute hand, warm yellow running second hand every 2.5 seconds.One LED per 'watch hand', red hour hand, blue minute hand, warm yellow running second hand every 2.5 seconds.
-        * **Clock 2** One LED per 'watch hand', red hour, blue minute, blue running light every 2.5 minutes from the current 'minute' to the '12'. 
-        * **Clock 3** One LED per 'watch hand', red hour, blue minute, green seconds 'scale' will extend every 2.5 seconds. There is also a 'dial', subtly warm yellow for each 'number'.
-        * **Clock 4** Colorful, full color 'watch face' for minute, hour, second, 'scales' will be overridden and colors mixed/changed thus. 
-        * **Clock 5** Red hour hand, blue minute hand and warm yellow second 'pendulum' over all LEDs.
-        * **Clock 6** Similar Clock 4, but w/o seconds and Green and Blue as major colors.
-        * **Clock 7** white minute hand from LED 1 to 12 in 5 min steps (right half of circle), blue hour hand from LED 12 to 24 (left half of circle)
-    * _**Colorful animations**_
-        * All LEDs at once can switch to: **red**, **blue**, **green**, **white**, **yellow**, **orange**, **violet**
-        * **Colors**: Switching simple colors in random time periods
-        * **Colors 2**: Fading over simple colors in random time periods
-        * **Rainbow**: Rainbow animation with circular fading effect
-        * **Rainbow 2**: Rainbow animation with chaser, included fading effect.
-        * **Theater**: Extremely colorful animation with spinning and wiping effects
-        * **Theater 2**: Another colorful animation with spinning effects
-        * **Aurora** blends slow turquoise and violet waves around the ring.
-        * **Twin Comets** sends two opposite comets with fading trails around the ring.
-        * **Eclipse** sweeps a soft-edged shadow around an amber ring.
-        * **Vivid Aurora** blends two drifting ribbons that gradually change color.
-        * **Triple Comets** sends turquoise, amber and violet comets around the ring at equal spacing.
-    * **Advent**: Advent calendar, works in Advent time only! For every day of December will one LED flicker like a candlelight. If it is Advent Sunday it flickers red. Should be time before December but in Advent period all LEDs are working as candlelight. If it is other than Advent time LEDs will circle in orange as warning!  
-    * **Candles**: Each LED simulates candlelight
-    * **Strobe**: Emitting brief and rapid flashes of white light in random frequency
-* **Service menu** no app-in menu, will build due runtime but will be handled like an app-in command because of the slash in front 
-    * **/Reboot** - What should I write here?
-    * **/Restart** - Restart the service (bot.py) if it has been set up as such  
-    * **/Info** - Information about the latest commit/release versions on GitHub, host name, IP, memory usage, disk usage, cpu load
-    * **/Update** - Force update from GitHub to the latest version in master branch
-    * **/Help** - Short version of this manual
-* **Logging:**
-    * Folder _**logs**_ in project root (if not exists will be created)
-    * Log level DEBUG is shown in terminal/console (_stdout_)
-    * Log level INFO is logged into _**logs/info.log**_
-    * logs level ERROR is logged into _**logs/error.log**_
+## Quick start
+
+1. Start the bot with `bot.py` or the configured systemd service. The bot sends a message when it is ready.
+2. Send **/start** in Telegram to open the effect menu.
+3. Tap a category, then choose an effect. The bot confirms your selection.
+
+Tap **Menu** to return to the categories while the effect keeps running. Tap **Stop** or send **/stop** to end it. Choosing a different effect replaces the current one.
+
+Opening **/start**, **/help** or **/service** also stops the current effect. You can register those commands and **/stop** with BotFather to show them in Telegram’s command menu.
+
+## Effects
+
+### Ring Effects
+
+- **Aurora** — slow turquoise and violet waves move in opposite directions.
+- **Vivid Aurora** — two drifting bands gradually change color.
+- **Twin Comets** — turquoise and coral comets circle opposite each other with fading trails.
+- **Triple Comets** — evenly spaced turquoise, amber and violet comets with fading trails.
+- **Eclipse** — a soft-edged shadow travels around an amber ring.
+
+### Animations
+
+- **Colors** — switches between solid colors at random intervals.
+- **Colors 2** — fades between solid colors.
+- **Rainbow** — a rainbow rotates around the ring.
+- **Rainbow 2** — rainbow colors fade across the LEDs.
+- **Theater** — colorful wipes and chases.
+- **Theater 2** — a rainbow chase.
+
+### Special Effects
+
+- **Advent** — shows a candle calendar from November 27 through the end of December. In December, the LEDs represent days of the month, with red lights for Advent Sundays. Earlier in the year, an orange light circles the ring.
+- **Candles** — every LED flickers like a candle.
+- **Strobe** — rapid white flashes.
+
+### Clocks
+
+- **Clock 1** — red hours, blue minutes and a yellow seconds hand.
+- **Clock 2** — red hours and blue minutes, with a blue sweep as the minute display advances.
+- **Clock 3** — red hours, blue minutes and a growing green seconds arc, with dim yellow hour markers.
+- **Clock 4** — overlapping color gradients for hours, minutes and seconds.
+- **Clock 5** — red hours and blue minutes with a yellow pendulum.
+- **Clock 6** — green minute and blue hour gradients.
+- **Clock 7** — white minutes on the right in five-minute steps and blue hours on the left.
+
+### Solid Colors
+
+Set the entire ring to **Red**, **Blue**, **Green**, **White**, **Yellow**, **Orange** or **Violet**.
+
+## Service commands
+
+- **/service** — show the service menu.
+- **/Info** — show GitHub release and commit information, hostname, IP address, memory and disk usage, and CPU load.
+- **/Update** — install the latest code from the GitHub `master` branch and reboot the device.
+- **/Restart** — restart `ledpibot.service` when the bot runs under systemd.
+- **/Reboot** — reboot the device.
+- **/help** — show the short guide in Telegram.
+
+## Configuration
+
+The bot reads the authorized chat ID and bot token from the local file `config/secrets.yaml`.
+
+### Chat language
+
+Set `language` to `German`, `English` or `French` for chat messages and button labels. The help text and service commands are in English. [Bot settings](config/settings.yaml)
+
+```yaml
+language:
+  value: English
+```
+
+### Auto reboot
+
+Enable `auto_reboot` to reboot the device at the configured local time. The bot reports the scheduled time at startup.
+
+```yaml
+auto_reboot:
+  value: true
+auto_reboot_time:
+  value: '07:00'
+```
+
+### Auto brightness
+
+Set daytime and nighttime brightness and the hours that define the daytime window. Brightness values range from 0 to 255.
+
+```yaml
+led_brightness_day:
+  value: 200
+led_brightness_night:
+  value: 100
+led_cut_off_morning:
+  value: 7
+led_cut_off_night:
+  value: 17
+```
+
+### Auto start
+
+Enable `auto_start` to restore the most recently active effect after a restart. If the latest history entry records a stop, the bot opens the effect menu.
+
+```yaml
+auto_start:
+  value: true
+```
+
+## Logging
+
+The bot creates a `logs/` directory in the project root. With the shipped settings, the console shows messages at `INFO` level and above.
+
+- `logs/info.log` — `INFO` and higher.
+- `logs/error.log` — `ERROR` and higher.
+- `logs/debug.log` — `DEBUG` and higher when `DEBUG_LOG` is enabled.
+- `logs/history.log` — effect starts and stops. Auto start also checks rotated history files.
+
+The console level and file rotation are configurable. [Logging settings](logger/logger.yaml)
