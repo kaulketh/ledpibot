@@ -22,6 +22,9 @@ Opening **/start**, **/help**, **/service** or **/Info** also stops the current 
 - **Neon Collision** — cyan and pink lights meet twice per lap and send fading ripples around the ring.
 - **Fireflies** — scattered LEDs glow and fade at different times in green and amber.
 - **Color Gear** — six colored teeth rock back and forth while their hues shift.
+- **Pinball** — a ball of light bounces between four illuminated bumpers.
+- **Supernova** — light gathers at a point and bursts into waves. Each burst starts at a different point with a new color.
+- **Kaleidoscope** — rotating mirror patterns change between threefold, fourfold and sixfold symmetry.
 
 ### Animations
 

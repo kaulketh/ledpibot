@@ -43,6 +43,9 @@ To set the times, edit `animation_schedule` in `config/settings.yaml` and restar
 • *Neon Collision* — cyan and pink lights collide and send out ripples
 • *Fireflies* — green and amber lights fade in and out across the ring
 • *Color Gear* — six colored teeth rock back and forth
+• *Pinball* — a ball of light ricochets between four bumpers
+• *Supernova* — light gathers and bursts into waves of color
+• *Kaleidoscope* — rotating patterns morph between three, four and six repeats
 
 *Animations*
 • *Colors* — switches between solid colors

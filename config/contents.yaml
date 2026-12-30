@@ -326,3 +326,21 @@
   German: Farbzahnrad
   English: Color Gear
   French: Roue chromatique
+"52":
+  type: btn_txt
+  name: pinball
+  German: Flipper
+  English: Pinball
+  French: Flipper
+"53":
+  type: btn_txt
+  name: supernova
+  German: Supernova
+  English: Supernova
+  French: Supernova
+"54":
+  type: btn_txt
+  name: kaleidoscope
+  German: Kaleidoskop
+  English: Kaleidoscope
+  French: Kaléidoscope

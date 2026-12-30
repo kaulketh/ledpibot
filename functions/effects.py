@@ -22,6 +22,11 @@ from logger import LOGGER
 LOG = LOGGER.getChild(__name__)
 
 
+def _ring_distance(first, second, circumference):
+    offset = (first - second) % circumference
+    return min(offset, circumference - offset)
+
+
 class Effect:
     log = LOG
     spectrum = 255
@@ -287,6 +292,85 @@ class Effect:
             self.__leds.show()
             time.sleep(wait_ms / 1_000.0)
 
+    def pinball(self, wait_ms=28):
+        """Bounce a bright ball between four bumpers with lingering impacts."""
+        num_leds = self.__leds.numPixels()
+        bumpers = tuple(position * num_leds / 24 for position in (1, 8, 15, 21))
+        route = (0, 1, 0, 3, 2, 3, 0)
+        for start, target in zip(route, route[1:]):
+            origin = bumpers[start]
+            travel = (bumpers[target] - origin + num_leds / 2) % num_leds - num_leds / 2
+            direction = 1 if travel > 0 else -1
+            frames = max(1, round(3 * abs(travel)))
+            for frame in range(frames):
+                progress = frame / frames
+                position = origin + travel * progress
+                impact = (1 - progress) ** 4
+                trail_strength = min(1, frame / 4, (frames - frame) / 4)
+                for led in range(num_leds):
+                    ball = max(0, 1 - _ring_distance(led, position, num_leds) / 1.4)
+                    offset = (direction * (position - led)) % num_leds
+                    trail = max(0, 1 - offset / 4) ** 2 * trail_strength
+                    bumper = max(0, 1 - min(
+                        _ring_distance(led, mark, num_leds) for mark in bumpers
+                    ))
+                    spark = impact * max(0, 1 - _ring_distance(led, origin, num_leds) / 2.5)
+                    self.__leds.setPixelColor(
+                        led, Color(round(165 * ball + 65 * spark),
+                                   round(185 * ball + 35 * trail),
+                                   round(130 * ball + 70 * trail + 25 * bumper)))
+                self.__leds.show()
+                time.sleep(wait_ms / 1_000.0)
+
+    def supernova(self, wait_ms=32):
+        """Pull light into a point, then send two shock fronts around the ring."""
+        num_leds = self.__leds.numPixels()
+        frames = 120
+        for fraction, hue in ((0, 0.06), (1 / 3, 0.76), (2 / 3, 0.51)):
+            center = fraction * num_leds
+            for frame in range(frames):
+                charge = min(1, frame / 40)
+                expansion = max(0, (frame - 40) / (frames - 41))
+                radius = num_leds / 2 * (1 - (1 - expansion) ** 2)
+                for led in range(num_leds):
+                    distance = _ring_distance(led, center, num_leds)
+                    if frame < 40:
+                        inward = (1 - charge) * num_leds / 2
+                        glow = charge * max(0, 1 - abs(distance - inward) / 2)
+                        color = hsv_to_rgb(hue, 0.85 - 0.55 * charge, 0.65 * glow)
+                    else:
+                        front = max(0, 1 - abs(distance - radius) / 2.5)
+                        wake = max(0, 1 - abs(distance - 0.6 * radius) / 4)
+                        fade = (1 - expansion) ** 2
+                        intensity = fade * (0.65 * front + 0.25 * wake)
+                        color = hsv_to_rgb((hue + 0.12 * expansion) % 1,
+                                           0.3 + 0.65 * expansion, intensity)
+                    self.__leds.setPixelColor(led, Color(*(round(255 * part) for part in color)))
+                self.__leds.show()
+                time.sleep(wait_ms / 1_000.0)
+
+    def kaleidoscope(self, wait_ms=35):
+        """Morph between three-, four- and sixfold mirrored patterns."""
+        num_leds = self.__leds.numPixels()
+        symmetries = (3, 4, 6, 3)
+        frames_per_shape = 96
+        frames = frames_per_shape * (len(symmetries) - 1)
+        for frame in range(frames):
+            shape, step = divmod(frame, frames_per_shape)
+            blend = (1 - cos(pi * step / frames_per_shape)) / 2
+            cycle = frame / frames
+            for led in range(num_leds):
+                angle = tau * (led / num_leds - cycle)
+                first = cos(symmetries[shape] * angle)
+                second = cos(symmetries[shape + 1] * angle)
+                mirror = (1 - blend) * first + blend * second
+                hue = (cycle + 0.24 * (1 + mirror)) % 1
+                value = 0.1 + 0.78 * abs(mirror) ** 3
+                color = hsv_to_rgb(hue, 0.9, value)
+                self.__leds.setPixelColor(led, Color(*(round(255 * part) for part in color)))
+            self.__leds.show()
+            time.sleep(wait_ms / 1_000.0)
+
 
 def clear(wreath):
     try:
@@ -364,6 +448,21 @@ def run_fireflies(wreath):
 def run_color_gear(wreath):
     while True:
         Effect(wreath).color_gear()
+
+
+def run_pinball(wreath):
+    while True:
+        Effect(wreath).pinball()
+
+
+def run_supernova(wreath):
+    while True:
+        Effect(wreath).supernova()
+
+
+def run_kaleidoscope(wreath):
+    while True:
+        Effect(wreath).kaleidoscope()
 
 
 def wipe_second(wreath, color, pivot, back_again=True):
