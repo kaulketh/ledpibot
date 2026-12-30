@@ -2,10 +2,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/kaulketh/ledpibot?color=red)](https://github.com/kaulketh/ledpibot/releases)
 ![Release date](https://img.shields.io/github/release-date/kaulketh/ledpibot?color=red)
-![Last commit](https://img.shields.io/github/last-commit/kaulketh/ledpibot?color=red)
-![Repository size](https://img.shields.io/github/repo-size/kaulketh/ledpibot?color=blue)
 ![Platform](https://img.shields.io/badge/platform-Raspberry%20Pi%20OS-yellow)
-![Languages](https://img.shields.io/github/languages/count/kaulketh/ledpibot?color=yellowgreen)
 ![Top language](https://img.shields.io/github/languages/top/kaulketh/ledpibot?color=darkgreen)
 [![License](https://img.shields.io/github/license/kaulketh/ledpibot?color=darkred)](UNLICENSE)
 
