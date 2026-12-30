@@ -10,7 +10,8 @@
 # -----------------------------------------------------------
 import time
 from colorsys import hsv_to_rgb
-from math import cos, tau
+from math import cos, pi, sin, tau
+from random import randint, sample
 
 from rpi_ws281x import Adafruit_NeoPixel, Color
 
@@ -226,6 +227,66 @@ class Effect:
             self.__leds.show()
             time.sleep(wait_ms / 1_000.0)
 
+    def neon_collision(self, wait_ms=30):
+        """Send two lights in opposite directions and echo each collision."""
+        num_leds = self.__leds.numPixels()
+        half_ring = num_leds / 2
+        frames_per_lap = 160
+        frames_between_collisions = frames_per_lap // 2
+        for frame in range(frames_per_lap):
+            position = frame * num_leds / frames_per_lap
+            collision_age = frame % frames_between_collisions
+            impact = half_ring * (frame // frames_between_collisions)
+            echo_radius = collision_age * num_leds / frames_per_lap * 1.8
+            echo_strength = max(0, 1 - collision_age / 24) ** 2
+            for led in range(num_leds):
+                clockwise = abs((led - position + half_ring) % num_leds - half_ring)
+                counterclockwise = abs((led + position + half_ring) % num_leds - half_ring)
+                distance = abs((led - impact + half_ring) % num_leds - half_ring)
+                cyan = max(0, 1 - clockwise / 2.5) ** 2
+                pink = max(0, 1 - counterclockwise / 2.5) ** 2
+                echo = max(0, 1 - abs(distance - echo_radius) / 1.5) * echo_strength
+                self.__leds.setPixelColor(
+                    led, Color(round(165 * pink + 70 * echo),
+                               round(135 * cyan + 60 * echo),
+                               round(105 * cyan + 70 * pink + 70 * echo)))
+            self.__leds.show()
+            time.sleep(wait_ms / 1_000.0)
+
+    def fireflies(self, wait_ms=35):
+        """Fade scattered green and amber lights in and out independently."""
+        num_leds = self.__leds.numPixels()
+        frames = 180
+        flies = {
+            led: (randint(0, frames - 65), randint(28, 65), index % 2)
+            for index, led in enumerate(sample(range(num_leds), num_leds))
+        }
+        colors = ((55, 180, 8), (180, 72, 4))
+        for frame in range(frames):
+            for led, (start, duration, color_index) in flies.items():
+                age = frame - start
+                glow = sin(pi * age / duration) ** 4 if 0 < age < duration else 0
+                self.__leds.setPixelColor(
+                    led, Color(*(round(channel * glow) for channel in colors[color_index])))
+            self.__leds.show()
+            time.sleep(wait_ms / 1_000.0)
+
+    def color_gear(self, wait_ms=35):
+        """Rock six colored teeth back and forth while their hues rotate."""
+        num_leds = self.__leds.numPixels()
+        frames = 192
+        for frame in range(frames):
+            cycle = frame / frames
+            rotation = 0.18 * sin(tau * cycle)
+            for led in range(num_leds):
+                position = led / num_leds - rotation
+                tooth = (0.5 + 0.5 * cos(tau * 6 * position)) ** 3
+                hue = (cycle + position) % 1
+                rgb = hsv_to_rgb(hue, 0.92, 0.04 + 0.77 * tooth)
+                self.__leds.setPixelColor(led, Color(*(round(255 * channel) for channel in rgb)))
+            self.__leds.show()
+            time.sleep(wait_ms / 1_000.0)
+
 
 def clear(wreath):
     try:
@@ -288,6 +349,21 @@ def run_triple_comets(wreath):
 def run_eclipse(wreath):
     while True:
         Effect(wreath).eclipse()
+
+
+def run_neon_collision(wreath):
+    while True:
+        Effect(wreath).neon_collision()
+
+
+def run_fireflies(wreath):
+    while True:
+        Effect(wreath).fireflies()
+
+
+def run_color_gear(wreath):
+    while True:
+        Effect(wreath).color_gear()
 
 
 def wipe_second(wreath, color, pivot, back_again=True):

@@ -17,9 +17,9 @@ from .clocks import \
 from .color import OwnColors
 from .colorant import run_blue, run_demo, run_demo2, run_green, run_orange, \
     run_red, run_stroboscope, run_violet, run_white, run_yellow
-from .effects import run_aurora, run_eclipse, run_rainbow, run_rainbow_chaser, \
-    run_rainbow_cycle, run_theater, run_triple_comets, run_twin_comets, \
-    run_vivid_aurora
+from .effects import run_aurora, run_color_gear, run_eclipse, run_fireflies, \
+    run_neon_collision, run_rainbow, run_rainbow_chaser, run_rainbow_cycle, \
+    run_theater, run_triple_comets, run_twin_comets, run_vivid_aurora
 
 LOG = LOGGER.getChild(__name__)
 
@@ -44,10 +44,11 @@ def assigned():
                  run_clock5, run_demo2, run_clock6, run_clock7,
                  run_rainbow, run_rainbow_chaser,
                  None, run_aurora, run_twin_comets, run_eclipse,
-                 run_vivid_aurora, run_triple_comets]
+                 run_vivid_aurora, run_triple_comets,
+                 run_neon_collision, run_fireflies, run_color_gear]
 
         groups = {
-            kb_ring_effects: (26, 29, 27, 30, 28),
+            kb_ring_effects: (26, 29, 27, 30, 28, 31, 32, 33),
             kb_animations: (15, 20, 6, 23, 7, 24),
             kb_specials: (2, 3, 16),
             kb_clocks: (4, 5, 17, 18, 19, 21, 22),

@@ -19,6 +19,9 @@ Opening **/start**, **/help**, **/service** or **/Info** also stops the current 
 - **Twin Comets** — turquoise and coral comets circle opposite each other with fading trails.
 - **Triple Comets** — evenly spaced turquoise, amber and violet comets with fading trails.
 - **Eclipse** — a soft-edged shadow travels around an amber ring.
+- **Neon Collision** — cyan and pink lights meet twice per lap and send fading ripples around the ring.
+- **Fireflies** — scattered LEDs glow and fade at different times in green and amber.
+- **Color Gear** — six colored teeth rock back and forth while their hues shift.
 
 ### Animations
 

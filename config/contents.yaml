@@ -308,3 +308,21 @@
   German: Menü
   English: Menu
   French: Menu
+"49":
+  type: btn_txt
+  name: neon_collision
+  German: Neonkollision
+  English: Neon Collision
+  French: Collision néon
+"50":
+  type: btn_txt
+  name: fireflies
+  German: Glühwürmchen
+  English: Fireflies
+  French: Lucioles
+"51":
+  type: btn_txt
+  name: color_gear
+  German: Farbzahnrad
+  English: Color Gear
+  French: Roue chromatique

@@ -40,6 +40,9 @@ To set the times, edit `animation_schedule` in `config/settings.yaml` and restar
 • *Twin Comets* — two opposite comets with fading trails
 • *Triple Comets* — three evenly spaced comets with fading trails
 • *Eclipse* — a soft shadow circles an amber ring
+• *Neon Collision* — cyan and pink lights collide and send out ripples
+• *Fireflies* — green and amber lights fade in and out across the ring
+• *Color Gear* — six colored teeth rock back and forth
 
 *Animations*
 • *Colors* — switches between solid colors
