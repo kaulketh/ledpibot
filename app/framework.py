@@ -20,7 +20,7 @@ from telepot.namedtuple import KeyboardButton, ReplyKeyboardMarkup, \
 from config import auto_reboot, auto_reboot_time, ID_CHAT_THK, \
     running, TOKEN_TELEGRAM_BOT, commands, m_not_allowed, m_pls_select, \
     m_rebooted, m_restarted, m_started, m_stopped, m_updated, \
-    auto_start, auto_reboot_msg, auto_start_msg, kb_menu, settings
+    auto_start, auto_reboot_msg, auto_start_msg, kb_clocks, kb_menu, settings
 from control import start_effect, service, stop_effect, peripheral_functions
 from control.reboot import AutoReboot
 from control.schedule import AnimationSchedule
@@ -66,10 +66,13 @@ class TelepotBot:
         for category, indices in menu_groups.items():
             buttons = [commands[i] for i in indices]
             buttons.append(kb_menu)
-            split = (len(buttons) + 1) // 2 if len(buttons) > 4 else len(buttons)
-            rows = [buttons[:split], buttons[split:]]
+            if category == kb_clocks:
+                columns = 3
+            else:
+                columns = min(4, (len(buttons) + 1) // 2) if len(buttons) > 4 else len(buttons)
+            rows = [buttons[i:i + columns] for i in range(0, len(buttons), columns)]
             self.__category_keyboards[category] = self.__keyboard(
-                *(row for row in rows if row)
+                *rows
             )
         self.__log.debug(f"Done, keyboards and buttons built.")
 

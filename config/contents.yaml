@@ -308,3 +308,93 @@
   German: Menü
   English: Menu
   French: Menu
+"49":
+  type: btn_txt
+  name: neon_collision
+  German: Neonkollision
+  English: Neon Collision
+  French: Collision néon
+"50":
+  type: btn_txt
+  name: fireflies
+  German: Glühwürmchen
+  English: Fireflies
+  French: Lucioles
+"51":
+  type: btn_txt
+  name: color_gear
+  German: Farbzahnrad
+  English: Color Gear
+  French: Roue chromatique
+"52":
+  type: btn_txt
+  name: pinball
+  German: Flipper
+  English: Pinball
+  French: Flipper
+"53":
+  type: btn_txt
+  name: supernova
+  German: Supernova
+  English: Supernova
+  French: Supernova
+"54":
+  type: btn_txt
+  name: kaleidoscope
+  German: Kaleidoskop
+  English: Kaleidoscope
+  French: Kaléidoscope
+"55":
+  type: btn_txt
+  name: orbit_clock
+  German: Orbituhr
+  English: Orbit Clock
+  French: Horloge orbitale
+"56":
+  type: btn_txt
+  name: bead_clock
+  German: Perlenuhr
+  English: Bead Clock
+  French: Horloge à perles
+"57":
+  type: btn_txt
+  name: three_hands
+  German: Dreizeiger
+  English: Three Hands
+  French: Trois aiguilles
+"58":
+  type: btn_txt
+  name: minute_wave
+  German: Minutenwelle
+  English: Minute Wave
+  French: Vague des minutes
+"59":
+  type: btn_txt
+  name: seconds_arc
+  German: Sekundenbogen
+  English: Seconds Arc
+  French: Arc des secondes
+"60":
+  type: btn_txt
+  name: color_layers
+  German: Farbschichten
+  English: Color Layers
+  French: Jeux de couleurs
+"61":
+  type: btn_txt
+  name: light_pendulum
+  German: Lichtpendel
+  English: Light Pendulum
+  French: Pendule lumineux
+"62":
+  type: btn_txt
+  name: lagoon
+  German: Lagune
+  English: Lagoon
+  French: Lagon
+"63":
+  type: btn_txt
+  name: split_dial
+  German: Halbkreisuhr
+  English: Split Dial
+  French: Cadran partagé

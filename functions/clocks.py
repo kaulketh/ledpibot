@@ -38,7 +38,9 @@ class Clock:
                               4: self._four,
                               5: self._five,
                               6: self._six,
-                              7: self._seven}
+                              7: self._seven,
+                              8: self._eight,
+                              9: self._nine}
 
         global __pendulum, __wait_ms, __p_right, __p_left
         __pendulum = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
@@ -53,7 +55,8 @@ class Clock:
         from control import stopped
         while not stopped():
             try:
-                self.__h_hand, self.__m_hand, self.__s_hand = self.__hands
+                if self.__clock_type <= 7:
+                    self.__h_hand, self.__m_hand, self.__s_hand = self.__hands
                 self.__clock_types.get(self.__clock_type)()
             except KeyboardInterrupt:
                 Clock.log.warning("KeyboardInterrupt.")
@@ -270,6 +273,55 @@ class Clock:
         self.__fairy_lights.show()
         time.sleep(Clock.REFRESH)
 
+    def _eight(self):
+        """Show the 24-hour dial with a smooth minute hand and a seconds comet."""
+        num_leds = self.__fairy_lights.numPixels()
+        now = wreath_setup(self.__fairy_lights)[0]
+        seconds = now.second + now.microsecond / 1_000_000
+        hour = now.hour * num_leds / 24
+        minute = (now.minute + seconds / 60) * num_leds / 60
+        comet = seconds * num_leds / 60
+        quarter_marks = {round(quarter * num_leds / 4) % num_leds for quarter in range(4)}
+        for led in range(num_leds):
+            hour_offset = (led - hour) % num_leds
+            minute_offset = (led - minute) % num_leds
+            amber = max(0, 1 - min(hour_offset, num_leds - hour_offset))
+            cyan = max(0, 1 - min(minute_offset, num_leds - minute_offset))
+            tail_offset = (comet + 1 - led) % num_leds
+            violet = max(0, min(tail_offset, (4 - tail_offset) / 3)) ** 2
+            mark = 20 if led == 0 else 8 if led in quarter_marks else 0
+            self.__fairy_lights.setPixelColor(
+                led, Color(round(mark + 170 * amber + 48 * violet),
+                           round(mark + 85 * amber + 134 * cyan),
+                           round(mark + 125 * cyan + 90 * violet)))
+        self.__fairy_lights.show()
+        time.sleep(0.04)
+
+    def _nine(self):
+        """Display HH:MM as four groups of five beads and a seconds marker."""
+        if self.__fairy_lights.numPixels() != 24:
+            self._eight()
+            return
+
+        now = wreath_setup(self.__fairy_lights)[0]
+        digits = (*divmod(now.hour, 10), *divmod(now.minute, 10))
+        seconds = now.second + now.microsecond / 1_000_000
+        for group, digit in enumerate(digits):
+            base = group * 6
+            ones = (190, 90, 8) if group < 2 else (0, 150, 145)
+            five, remainder = divmod(digit, 5)
+            self.__fairy_lights.setPixelColor(
+                base, Color(235, 190, 130) if five else Color(12, 9, 6))
+            for bead in range(4):
+                color = ones if bead < remainder else tuple(channel // 20 for channel in ones)
+                self.__fairy_lights.setPixelColor(base + 1 + bead, Color(*color))
+
+            elapsed = max(0, min(1, seconds / 15 - group))
+            self.__fairy_lights.setPixelColor(
+                base + 5, Color(round(10 + 48 * elapsed), 3, round(20 + 110 * elapsed)))
+        self.__fairy_lights.show()
+        time.sleep(Clock.REFRESH)
+
 
 # functions to call the different types of clocks
 def run_clock1(led_wreath):
@@ -298,6 +350,14 @@ def run_clock6(led_wreath):
 
 def run_clock7(led_wreath):
     Clock(led_wreath, 7)
+
+
+def run_clock8(led_wreath):
+    Clock(led_wreath, 8)
+
+
+def run_clock9(led_wreath):
+    Clock(led_wreath, 9)
 
 
 if __name__ == '__main__':

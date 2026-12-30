@@ -19,6 +19,12 @@ Opening **/start**, **/help**, **/service** or **/Info** also stops the current 
 - **Twin Comets** — turquoise and coral comets circle opposite each other with fading trails.
 - **Triple Comets** — evenly spaced turquoise, amber and violet comets with fading trails.
 - **Eclipse** — a soft-edged shadow travels around an amber ring.
+- **Neon Collision** — cyan and pink lights meet twice per lap and send fading ripples around the ring.
+- **Fireflies** — scattered LEDs glow and fade at different times in green and amber.
+- **Color Gear** — six colored teeth rock back and forth while their hues shift.
+- **Pinball** — a ball of light bounces between four illuminated bumpers.
+- **Supernova** — light gathers at a point and bursts into waves. Each burst starts at a different point with a new color.
+- **Kaleidoscope** — rotating mirror patterns change between threefold, fourfold and sixfold symmetry.
 
 ### Animations
 
@@ -37,13 +43,15 @@ Opening **/start**, **/help**, **/service** or **/Info** also stops the current 
 
 ### Clocks
 
-- **Clock 1** — red hours, blue minutes and a yellow seconds hand.
-- **Clock 2** — red hours and blue minutes, with a blue sweep as the minute display advances.
-- **Clock 3** — red hours, blue minutes and a growing green seconds arc, with dim yellow hour markers.
-- **Clock 4** — overlapping color gradients for hours, minutes and seconds.
-- **Clock 5** — red hours and blue minutes with a yellow pendulum.
-- **Clock 6** — green minute and blue hour gradients.
-- **Clock 7** — white minutes on the right in five-minute steps and blue hours on the left.
+- **Three Hands** (Clock 1) — red hours, blue minutes and a yellow seconds hand.
+- **Minute Wave** (Clock 2) — red hours and blue minutes, with a blue sweep as the minute display advances.
+- **Seconds Arc** (Clock 3) — red hours, blue minutes and a growing green seconds arc, with dim yellow hour markers.
+- **Color Layers** (Clock 4) — overlapping red, green and blue gradients show hours, minutes and seconds.
+- **Light Pendulum** (Clock 5) — red hours and blue minutes with a yellow pendulum.
+- **Lagoon** (Clock 6) — green minute and blue hour gradients.
+- **Split Dial** (Clock 7) — white minutes on the right and a blue-green hour display on the left.
+- **Orbit Clock** — amber hours on a 24-hour dial, a smooth cyan minute hand and a violet seconds comet. The brightest dial mark is midnight. Noon is opposite it.
+- **Bead Clock** — read four groups clockwise from the top as HH:MM. In each group, a bright white bead counts as five and each bright colored bead counts as one. A group with only dim beads reads zero. For example, 19:47 reads as one amber bead, white plus four amber beads, four cyan beads, then white plus two cyan beads. The violet separators brighten in order, one per 15 seconds. On rings with a different LED count, this mode uses the Orbit Clock display.
 
 ### Solid Colors
 
