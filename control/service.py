@@ -18,51 +18,57 @@ GITHUB_REPO_URL = "https://github.com/kaulketh/ledpibot/commit/"
 NAME = "Service"
 SYSTEMD = "ledpibot.service"
 
-# [skip pep8] ignore=E501
-# noinspection LongLine
-# noinspection PyPep8
-HELP_TEXT: str = """
-*Manual*
-- After boot bot will inform user that it is ready to use via message
-- Use in-app command /start to start
-- Bot welcomes the user
-- Open a category and select an effect
-- Bot answers with called function
-- Choose Stop to end the effect or Menu to browse while it runs
+HELP_TEXT: str = """*LED Wreath Help*
 
-It is possible to call in-app commands at any time!
-*Call of any in-app command will break running function!*
+*Quick start*
+1. Send /start to open the effect menu.
+2. Tap a category, then choose an effect.
+3. Tap *Menu* to browse while the effect runs.
+   Tap *Stop* or send /stop to end the effect.
 
-- *Functions/Animations:*
-    Clock 1:    One LED per 'watch hand', red hour hand, blue minute hand, warm yellow running second hand every 2.5 seconds.
-    Clock 2:    One LED per 'watch hand', red hour, blue minute, blue running light every 2.5 minutes from the current 'minute' to the '12'.
-    Clock 3:    One LED per 'watch hand', red hour, blue minute, green seconds 'scale' will extend every 2.5 seconds. There is also a 'dial', subtly warm yellow for each 'number'.
-    Clock 4:    Colorful, full color 'watch face' for minute, hour, second, 'scales' will be overridden and colors mixed/changed thus.
-    Clock 5:    Red hour hand, blue minute hand and warm yellow second 'pendulum' over all LEDs.
-    Clock 6:    Similar Clock 4, but w/o seconds and Green and Blue as major colors.
-    Clock 7:    White minute hand from LED 1 to 12 in 5 min steps (right half of circle), blue hour hand from LED 12 to 24 (left half of circle)
-    Red, blue, green, white, yellow, orange, violet:    All LEDs at once can switched to same color.
-    Colors:     Switching simple colors in random time periods.
-    Colors 2:  Fading over simple colors in random time periods.
-    Rainbow:    Rainbow animation with circular fading effect.
-    Rainbow 2: Rainbow animation with chaser, included fading effect.
-    Theater:    Extremely colorful animation with spinning and wiping effects.
-    Theater 2: Another colorful animation with spinning effects.
-    Aurora blends slow turquoise and violet waves around the ring.
-    Twin Comets sends two opposite comets with fading trails around the ring.
-    Eclipse sweeps a soft-edged shadow around an amber ring.
-    Vivid Aurora blends two drifting ribbons that gradually change color.
-    Triple Comets sends turquoise, amber and violet comets around the ring at equal spacing.
-    Advent:     Advent calendar, works in Advent time only! For every day of December will one LED flicker like a candlelight. If it is Advent Sunday it flickers red. Should be time before December but in Advent period all LEDs are working as candle light. If it is other than Advent time LEDs will circle in orange as warning!
-    Candles:    Each LED simulates candlelight.
-    Strobe:     Emitting brief and rapid flashes of white light in random frequency.
+Choosing another effect replaces the current one.
+Opening /help or /service also stops the effect.
 
-- *Service* menu:
-    /Reboot device
-    /Restart bot application (running as service)
-    /Info   Information commit/release versions on GitHub, host name, IP, memory usage, disk usage, cpu load.
-    /Update Force update from GitHub to the latest version of master branch.
-    /Help   This menu"""
+*Ring Effects*
+• *Aurora* — slow turquoise and violet waves
+• *Vivid Aurora* — two drifting, color-changing bands
+• *Twin Comets* — two opposite comets with fading trails
+• *Triple Comets* — three evenly spaced comets with fading trails
+• *Eclipse* — a soft shadow circles an amber ring
+
+*Animations*
+• *Colors* — switches between solid colors
+• *Colors 2* — fades between solid colors
+• *Rainbow* — a rainbow rotates around the ring
+• *Rainbow 2* — rainbow colors fade across the LEDs
+• *Theater* — colorful wipes and chases
+• *Theater 2* — a rainbow chase
+
+*Special Effects*
+• *Advent* — candle calendar with red Advent Sundays.
+  Before November 27, an orange light circles the ring.
+• *Candles* — flickering candlelight on every LED
+• *Strobe* — rapid white flashes
+
+*Clocks*
+• *Clock 1* — red hours, blue minutes, yellow seconds
+• *Clock 2* — red hours, blue minutes with a blue sweep
+• *Clock 3* — red hours, blue minutes, green seconds arc
+• *Clock 4* — overlapping color gradients for all three hands
+• *Clock 5* — red hours, blue minutes, yellow pendulum
+• *Clock 6* — green minutes and blue hours in gradients
+• *Clock 7* — white minutes on the right, blue hours on the left
+
+*Solid Colors*
+Set the whole ring to red, blue, green, white, yellow, orange or violet.
+
+*Service commands*
+• /service — show the service menu
+• /Info — show the version and system status
+• /Update — update from GitHub (master) and reboot
+• /Restart — restart the bot service
+• /Reboot — reboot the device
+• /help — show this guide"""
 
 
 class Service:
@@ -128,7 +134,7 @@ class Service:
 
     @property
     def help_text(self):
-        return f"\n{self.__help_txt}"
+        return self.__help_txt
 
     @property
     def system_info(self):
