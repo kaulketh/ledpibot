@@ -27,7 +27,12 @@ HELP_TEXT: str = """*LED Wreath Help*
    Tap *Stop* or send /stop to end the effect.
 
 Choosing another effect replaces the current one.
-Opening /help or /service also stops the effect.
+Opening /start, /help, /service or /Info stops the effect and cancels any pending restart.
+
+*Daily animation pause*
+If enabled, the schedule turns the LEDs off at the configured stop time and starts the paused effect again at the configured start time. Both times use the Raspberry Pi's local clock.
+During the pause, tap *Menu* to browse. Tap *Stop* or send /stop to cancel the automatic restart.
+To set the times, edit `animation_schedule` in `config/settings.yaml` and restart the bot.
 
 *Ring Effects*
 • *Aurora* — slow turquoise and violet waves
