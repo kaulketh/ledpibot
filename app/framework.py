@@ -19,7 +19,7 @@ from telepot.namedtuple import KeyboardButton, ReplyKeyboardMarkup, \
 # noinspection PyUnresolvedReferences
 from config import auto_reboot, auto_reboot_time, ID_CHAT_THK, \
     running, TOKEN_TELEGRAM_BOT, commands, m_not_allowed, m_pls_select, \
-    m_rebooted, m_restarted, m_started, m_stopped, m_updated, m_wrong_id, \
+    m_rebooted, m_restarted, m_started, m_stopped, m_updated, \
     auto_start, auto_reboot_msg, auto_start_msg, kb_menu, settings
 from control import start_effect, service, stop_effect, peripheral_functions
 from control.reboot import AutoReboot
@@ -105,25 +105,6 @@ class TelepotBot:
             self.__log.warning("Could not send startup notification (%s)",
                                type(exc).__name__)
 
-    # noinspection PyMethodMayBeStatic
-    def __user(self, msg):
-        user_id = msg['from']['id']
-        first_name = msg['from']['first_name']
-        last_name = msg['from']['last_name']
-        username = msg['from']['username'] if (
-                'username' in msg['from'].keys()) else "'user name unknown'"
-        return user_id, username, first_name, last_name
-
-    def __reply_wrong_id(self, ch_id, msg):
-        self.__log.warning("Rejected Telegram message from unauthorized chat")
-        try:
-            uid, nick, first, last = self.__user(msg)
-            self.__send(ch_id, m_wrong_id.format(uid, nick, first, last),
-                        reply_markup=self.__rm_kb)
-        except Exception as exc:
-            self.__log.warning("Could not send access rejection (%s)",
-                               type(exc).__name__)
-
     def __reply_wrong_content(self, ch_id):
         self.__log.warning("Rejected unsupported Telegram input")
         self.__send(ch_id, m_not_allowed, parse_mode='MarkdownV2',
@@ -175,7 +156,17 @@ class TelepotBot:
                 self.__log.info("Schedule resumed effect %s", command)
 
     def __handle(self, msg):
-        content_type, _, chat_id = telepot.glance(msg)
+        chat = msg.get('chat') or {}
+        sender = msg.get('from') or {}
+        chat_id = chat.get('id')
+        if (chat.get('type') != 'private'
+                or chat_id not in self.__admins
+                or sender.get('id') != chat_id
+                or sender.get('is_bot')
+                or 'sender_chat' in msg):
+            return None
+
+        content_type, _, _ = telepot.glance(msg)
         command = msg.get('text', '')
         self.__log.debug("Received Telegram message of type %s", content_type)
 
@@ -187,7 +178,7 @@ class TelepotBot:
             return command == selection and self.__stop_effect()
 
         def request_selection():
-            self.__send(chat_id, m_pls_select.format(self.__user(msg)[2]),
+            self.__send(chat_id, m_pls_select.format(sender.get('first_name', '')),
                         reply_markup=self.__kbm)
             return None
 
@@ -195,15 +186,6 @@ class TelepotBot:
                command.startswith(STOP.lower()) or
                command.startswith(START) or
                command.startswith(START.lower()))
-
-        # check user
-        if chat_id not in self.__admins:
-            self.__reply_wrong_id(chat_id, msg)
-            uid, nick, first, last = self.__user(msg)
-            text = msg.get('text', content_type)
-            m = f"{text} -> {chat_id}, {uid} {nick}, {first} {last}"
-            self.external_request(msg=m, chat_id=ID_CHAT_THK, bot=self)
-            return None
 
         # check content
         if content_type == 'text':
