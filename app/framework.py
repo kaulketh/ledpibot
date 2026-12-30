@@ -8,6 +8,8 @@ __status__ = "Production"
 
 import signal
 import time
+from datetime import datetime
+from threading import RLock
 
 import telepot
 from telepot.loop import MessageLoop
@@ -18,9 +20,10 @@ from telepot.namedtuple import KeyboardButton, ReplyKeyboardMarkup, \
 from config import auto_reboot, auto_reboot_time, ID_CHAT_THK, \
     running, TOKEN_TELEGRAM_BOT, commands, m_not_allowed, m_pls_select, \
     m_rebooted, m_restarted, m_started, m_stopped, m_updated, m_wrong_id, \
-    auto_start, auto_reboot_msg, auto_start_msg, kb_menu
+    auto_start, auto_reboot_msg, auto_start_msg, kb_menu, settings
 from control import start_effect, service, stop_effect, peripheral_functions
 from control.reboot import AutoReboot
+from control.schedule import AnimationSchedule
 from control.update import update_bot
 from functions import dictionary_of_functions, menu_groups, STOP, START
 from logger import LOGGER, HISTORY_FILES
@@ -50,6 +53,10 @@ class TelepotBot:
         self.__token = t
         self.__admins = ids
         self.__bot = telepot.Bot(self.__token)
+        self.__effect_lock = RLock()
+        self.__selected_effect = None
+        self.__effect_paused = False
+        self.__schedule = self.__load_schedule()
 
         # keyboards and buttons arrangement (refer config)
         self.__rm_kb = ReplyKeyboardRemove()
@@ -122,6 +129,51 @@ class TelepotBot:
         self.__send(ch_id, m_not_allowed, parse_mode='MarkdownV2',
                     reply_markup=None)
 
+    def __load_schedule(self):
+        config = getattr(settings, "animation_schedule", {})
+        try:
+            if config.get("enabled", False):
+                return AnimationSchedule(config["stop_at"], config["start_at"])
+        except (AttributeError, KeyError, TypeError, ValueError):
+            self.__log.error(
+                "Invalid animation_schedule. Set distinct stop_at and start_at times (HH:MM)."
+            )
+        return None
+
+    def __in_pause_window(self):
+        return self.__schedule is not None and self.__schedule.is_paused(datetime.now())
+
+    def __pause_message(self):
+        return f"Animation schedule paused until {self.__schedule.start_at:%H:%M} (local time)."
+
+    def __start_effect(self, command, chat_id):
+        if start_effect(command, chat_id, self) is None:
+            return False
+        self.__selected_effect = (command, chat_id)
+        self.__effect_paused = False
+        return True
+
+    def __stop_effect(self, *, record_stop=True):
+        with self.__effect_lock:
+            if not stop_effect(record_stop=record_stop):
+                return False
+            self.__selected_effect = None
+            self.__effect_paused = False
+            return True
+
+    def __apply_schedule(self):
+        with self.__effect_lock:
+            if self.__selected_effect is None:
+                return
+
+            command, chat_id = self.__selected_effect
+            if self.__in_pause_window():
+                if not self.__effect_paused and stop_effect(record_stop=False, notify=False):
+                    self.__effect_paused = True
+                    self.__log.info("Schedule paused effect %s", command)
+            elif self.__effect_paused and self.__start_effect(command, chat_id):
+                self.__log.info("Schedule resumed effect %s", command)
+
     def __handle(self, msg):
         content_type, _, chat_id = telepot.glance(msg)
         command = msg.get('text', '')
@@ -132,7 +184,7 @@ class TelepotBot:
             self.__send(chat_id, txt, reply_markup=self.__rm_kb)
 
         def selection_ok(selection) -> bool:
-            return command == selection and stop_effect()
+            return command == selection and self.__stop_effect()
 
         def request_selection():
             self.__send(chat_id, m_pls_select.format(self.__user(msg)[2]),
@@ -177,11 +229,11 @@ class TelepotBot:
                 info = service.system_info()
                 respond(info)
             elif command.lower() == service.Service.c_update.lower():
-                if stop_effect(record_stop=False):
+                if self.__stop_effect(record_stop=False):
                     respond(m_updated)
                     update_bot(m_updated)
             elif command in (service.Service.c_help, service.Service.c_help.lower()):
-                if stop_effect():
+                if self.__stop_effect():
                     respond(service.get_help_text())
             elif command == kb_menu:
                 request_selection()
@@ -190,15 +242,22 @@ class TelepotBot:
                             reply_markup=self.__category_keyboards[command])
             # start or stop w/o leading '/'
             elif sos:
-                if stop_effect():
+                if self.__stop_effect():
                     request_selection()
             # all other commands
             elif command in commands:
                 is_effect = dictionary_of_functions.get(command) is not None
-                if stop_effect(record_stop=not is_effect):
-                    if not is_effect or start_effect(command, chat_id, self) is not None:
-                        self.__send(chat_id, text=command,
-                                    reply_markup=self.kb_stop)
+                with self.__effect_lock:
+                    paused = is_effect and self.__in_pause_window()
+                    started = (
+                        not paused
+                        and self.__stop_effect(record_stop=not is_effect)
+                        and (not is_effect or self.__start_effect(command, chat_id))
+                    )
+                if paused:
+                    self.__send(chat_id, self.__pause_message(), reply_markup=self.kb_stop)
+                elif started:
+                    self.__send(chat_id, text=command, reply_markup=self.kb_stop)
             else:
                 # wrong command
                 self.__reply_wrong_content(chat_id)
@@ -248,9 +307,16 @@ class TelepotBot:
 
         restored = False
         if dictionary_of_functions.get(cmd) is not None:
-            restored = start_effect(cmd, ID_CHAT_THK, self) is not None
+            if self.__in_pause_window():
+                self.__selected_effect = (cmd, ID_CHAT_THK)
+                self.__effect_paused = True
+            else:
+                restored = self.__start_effect(cmd, ID_CHAT_THK)
 
-        if restored:
+        if self.__effect_paused:
+            message = self.__pause_message()
+            markup = self.kb_stop
+        elif restored:
             message = f"{auto_start_msg} {cmd}"
             markup = self.kb_stop
         else:
@@ -286,7 +352,11 @@ class TelepotBot:
         max_backoff = 60  # cap at 60 seconds
         while True:
             try:
-                signal.pause()
+                if self.__schedule is None:
+                    signal.pause()
+                else:
+                    self.__apply_schedule()
+                    time.sleep(1)
             except KeyboardInterrupt:
                 self.__log.warning('Program interrupted')
                 peripheral_functions.get(3)()

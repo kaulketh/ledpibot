@@ -56,7 +56,7 @@ def start_effect(func_name, request_id, bot):
     return effect
 
 
-def stop_effect(*, record_stop=True) -> bool:
+def stop_effect(*, record_stop=True, notify=True) -> bool:
     global active_effect
     effect = active_effect
     try:
@@ -70,7 +70,7 @@ def stop_effect(*, record_stop=True) -> bool:
 
     if record_stop:
         LOGGER.history(STOP)
-    if effect is not None:
+    if effect is not None and notify:
         effect.notify_stopped()
     return True
 

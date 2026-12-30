@@ -8,7 +8,7 @@
 
 Tap **Menu** to return to the categories while the effect keeps running. Tap **Stop** or send **/stop** to end it. Choosing a different effect replaces the current one.
 
-Opening **/start**, **/help** or **/service** also stops the current effect. You can register those commands and **/stop** with BotFather to show them in Telegram’s command menu.
+Opening **/start**, **/help**, **/service** or **/Info** also stops the current effect or cancels its scheduled restart. Use **Menu** to browse during the [daily animation pause](#daily-animation-pause) and keep the scheduled restart. You can register commands with BotFather to show them in Telegram’s command menu.
 
 ## Effects
 
@@ -105,6 +105,29 @@ Enable `auto_start` to restore the most recently active effect after a restart. 
 auto_start:
   value: true
 ```
+
+### Daily animation pause
+
+The daily animation pause is off by default. To enable it, update
+[`config/settings.yaml`](config/settings.yaml) and restart the bot. Set
+`stop_at` and `start_at` to different times in `HH:MM` format using the
+Raspberry Pi’s local clock. The pause can span midnight.
+
+```yaml
+animation_schedule:
+  value:
+    enabled: true
+    stop_at: '23:00'
+    start_at: '07:00'
+```
+
+In this example, the LEDs turn off at 23:00. New effect selections are blocked
+until 07:00, when the effect that was running at 23:00 starts again from the
+beginning. Use **Stop** or **/stop** during the pause to cancel that restart.
+
+If the bot restarts during the pause, an enabled `auto_start` waits until
+`start_at` before restoring the last effect from history. A manual stop
+recorded in the history cancels that restoration.
 
 ## Logging
 
