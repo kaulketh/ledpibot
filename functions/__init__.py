@@ -6,7 +6,8 @@ __email__ = "kaulketh@gmail.com"
 __maintainer__ = "Thomas Kaulke"
 __status__ = "Production"
 
-from config import commands
+from config import commands, kb_animations, kb_clocks, kb_colors, \
+    kb_ring_effects, kb_specials
 from logger import LOGGER
 from .advent import run_advent
 from .candles import run_candles
@@ -16,8 +17,9 @@ from .clocks import \
 from .color import OwnColors
 from .colorant import run_blue, run_demo, run_demo2, run_green, run_orange, \
     run_red, run_stroboscope, run_violet, run_white, run_yellow
-from .effects import run_rainbow, run_rainbow_chaser, run_rainbow_cycle, \
-    run_theater
+from .effects import run_aurora, run_eclipse, run_rainbow, run_rainbow_chaser, \
+    run_rainbow_cycle, run_theater, run_triple_comets, run_twin_comets, \
+    run_vivid_aurora
 
 LOG = LOGGER.getChild(__name__)
 
@@ -34,28 +36,31 @@ def assigned():
         """
         dic = {}
         funcs = [None, None,
-                 # index 0 and 1 not needed, direct bot commands, also -1
+                 # Indices 0, 1 and 25 have no effect handler.
                  run_advent, run_candles, run_clock1, run_clock2,
                  run_rainbow_cycle, run_theater, run_red, run_blue,
                  run_green, run_yellow, run_orange, run_white, run_violet,
                  run_demo, run_stroboscope, run_clock3, run_clock4,
                  run_clock5, run_demo2, run_clock6, run_clock7,
                  run_rainbow, run_rainbow_chaser,
-                 None]
+                 None, run_aurora, run_twin_comets, run_eclipse,
+                 run_vivid_aurora, run_triple_comets]
 
-        i_clocks = 4, 5, 17, 18, 19, 21, 22
-        i_colors = 8, 9, 10, 13, 11, 12, 14
-        i_effects = 15, 20, 6, 23, 7, 24
-        i_specials = 2, 3, 16
-        indices = i_clocks, i_colors, i_effects, i_specials
+        groups = {
+            kb_ring_effects: (26, 29, 27, 30, 28),
+            kb_animations: (15, 20, 6, 23, 7, 24),
+            kb_specials: (2, 3, 16),
+            kb_clocks: (4, 5, 17, 18, 19, 21, 22),
+            kb_colors: (8, 9, 10, 13, 11, 12, 14),
+        }
 
         for i in range(len(commands)):
             f = funcs[i]
             dic[commands[i]] = f
             LOG.debug(f"setup animation/effect[{i:02d}] {commands[i]}: {f}")
-        return dic, indices
+        return dic, groups
     except Exception:
         LOG.exception("Could not register LED effects")
 
 
-dictionary_of_functions, indices_of_functions = assigned()
+dictionary_of_functions, menu_groups = assigned()
