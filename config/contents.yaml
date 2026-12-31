@@ -89,15 +89,15 @@
 "12":
   type: btn_txt
   name: stop
-  German: stop
-  English: stop
-  French: stop
+  German: -Stop-
+  English: -Stop-
+  French: -Stop-
 "13":
   type: btn_txt
   name: start
-  German: start
-  English: start
-  French: start
+  German: -Start-
+  English: -Start-
+  French: -Start-
 "14":
   type: btn_txt
   name: advent
@@ -305,9 +305,9 @@
 "48":
   type: message
   name: kb_menu
-  German: Menü
-  English: Menu
-  French: Menu
+  German: -Menü-
+  English: -Menu-
+  French: -Menu-
 "49":
   type: btn_txt
   name: neon_collision
